@@ -1,0 +1,41 @@
+# ---- Android / Gradle ----
+.gradle/
+build/
+*/build/
+captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+
+# ---- Keystores & secrets (never commit) ----
+*.jks
+*.keystore
+keystore.properties
+secrets.properties
+*.p12
+google-services.json
+
+# ---- IDE: Android Studio / IntelliJ ----
+.idea/
+*.iml
+*.ipr
+*.iws
+.kotlin/
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Logs / tmp ----
+*.log
+*.hprof
+/tmp/
+.tmp/
+
+# ---- APK / build outputs (delivered via CI artifacts, not committed) ----
+*.apk
+*.aab
+*.ap_
+*.dex
+output.json
