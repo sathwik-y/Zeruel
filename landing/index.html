@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atlas — the on-device Android assistant</title>
+  <meta name="description" content="Atlas runs the wake word, speech, reasoning, and every app action on your phone. Zero cloud, zero account, tamper-evident." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <a class="wordmark" href="#top" aria-label="Atlas home">
+      <span class="wordmark__mark" aria-hidden="true"></span>atlas
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="#pipeline">Pipeline</a>
+      <a href="#ladder">Action ladder</a>
+      <a href="#ledger">Trust ledger</a>
+      <a href="#stack">Stack</a>
+    </nav>
+    <span class="pill" data-pill>on-device</span>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="hero__copy reveal">
+        <p class="eyebrow">On-device &middot; Zero cloud &middot; Zero account</p>
+        <h1 class="hero__title">The assistant that lives on your phone&nbsp;&mdash; and nowhere&nbsp;else.</h1>
+        <p class="hero__sub">
+          Atlas runs the wake word, the speech-to-text, the reasoning, and every app action
+          directly on the device. Nothing is sent to a server. There is no account to create,
+          and no telemetry to opt out of.
+        </p>
+        <div class="hero__cta">
+          <a class="btn btn--primary" href="#ledger">See how it stays honest</a>
+          <a class="btn btn--ghost" href="#stack">Read the architecture</a>
+        </div>
+        <dl class="hero__stats">
+          <div><dt>Cloud calls</dt><dd>0</dd></div>
+          <div><dt>On-device tests</dt><dd>102</dd></div>
+          <div><dt>Accounts required</dt><dd>none</dd></div>
+        </dl>
+      </div>
+
+      <div class="hero__device reveal" aria-hidden="true">
+        <div class="device">
+          <div class="device__notch"></div>
+          <div class="device__screen">
+            <p class="line line--wake"><span class="dot"></span>Hey Atlas</p>
+            <p class="line line--user">message Amma on WhatsApp that I'm running late</p>
+            <div class="line line--steps">
+              <span>plan</span><span>open whatsapp</span><span>type</span><span>send</span>
+            </div>
+            <p class="line line--atlas">Done — recorded in the ledger.</p>
+            <p class="line line--meta">aicore &middot; on-device &middot; 1.2&thinsp;s</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pipeline" aria-labelledby="pipeline-h">
+      <div class="section__head reveal">
+        <p class="kicker">The loop</p>
+        <h2 id="pipeline-h">Six jobs, all on the phone</h2>
+        <p class="section__lead">
+          A single request runs the whole way through without leaving the device. Each stage hands
+          off to the next — the order is the product.
+        </p>
+      </div>
+      <ol class="pipeline">
+        <li class="pipeline__step reveal"><span class="pipeline__no">01</span><h3>Listen</h3><p>An always-on wake word (Vosk) starts on-device speech-to-text. The mic only records while listening.</p></li>
+        <li class="pipeline__step reveal"><span class="pipeline__no">02</span><h3>Reason</h3><p>Gemini Nano via AICore plans on-device, with a deterministic heuristic fallback when the model is absent.</p></li>
+        <li class="pipeline__step reveal"><span class="pipeline__no">03</span><h3>Plan</h3><p>The request becomes a typed, validated plan of skill actions — never a free-form script.</p></li>
+        <li class="pipeline__step reveal"><span class="pipeline__no">04</span><h3>Execute</h3><p>The three-tier action ladder drives the target app. Payment and biometric surfaces are never bypassed.</p></li>
+        <li class="pipeline__step reveal"><span class="pipeline__no">05</span><h3>Remember</h3><p>Personal data is embedded and indexed locally for semantic plus keyword recall — and forgotten on demand.</p></li>
+        <li class="pipeline__step reveal"><span class="pipeline__no">06</span><h3>Expose</h3><p>An MCP server lets Claude Code drive the phone over your LAN — API-key-gated, every call ledgered.</p></li>
+      </ol>
+    </section>
+
+    <section class="section section--alt" id="ladder" aria-labelledby="ladder-h">
+      <div class="section__head reveal">
+        <p class="kicker">How it acts</p>
+        <h2 id="ladder-h">The action ladder</h2>
+        <p class="section__lead">
+          Atlas tries the most reliable, most private method first and climbs down only when it must.
+          One step on the rung is the live workhorse; the other two are feature-detected.
+        </p>
+      </div>
+      <div class="ladder">
+        <article class="rung reveal">
+          <span class="rung__tier">Tier 1</span>
+          <h3>AppFunctions</h3>
+          <p>Calls an app's own exposed functions when the platform offers them. Cleanest path; feature-detected on newer Android.</p>
+          <span class="rung__state rung__state--dormant">feature-detected</span>
+        </article>
+        <article class="rung rung--live reveal">
+          <span class="rung__tier">Tier 2</span>
+          <h3>Accessibility</h3>
+          <p>Drives any app through the accessibility tree with per-app YAML drivers. The workhorse that needs no app cooperation.</p>
+          <span class="rung__state rung__state--live">live</span>
+        </article>
+        <article class="rung reveal">
+          <span class="rung__tier">Tier 3</span>
+          <h3>Vision</h3>
+          <p>Falls back to on-device screen understanding when the tree is opaque. Used only when Tier 2 cannot resolve a target.</p>
+          <span class="rung__state rung__state--dormant">feature-detected</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="ledger" aria-labelledby="ledger-h">
+      <div class="ledger-grid">
+        <div class="section__head section__head--left reveal">
+          <p class="kicker">The signature</p>
+          <h2 id="ledger-h">Every action, hash-chained</h2>
+          <p class="section__lead">
+            Each action Atlas takes is written to an on-device trust ledger. Every entry binds its
+            own SHA-256 to the previous entry's hash, so editing any past record breaks every record
+            after it. Tampering is not hidden — it is provable.
+          </p>
+          <ul class="ledger-facts">
+            <li><span class="tick" aria-hidden="true"></span>SQLCipher-encrypted, Keystore-managed keys</li>
+            <li><span class="tick" aria-hidden="true"></span>Per-action trust levels, default "ask every time"</li>
+            <li><span class="tick" aria-hidden="true"></span>Verify the whole chain from the Activity tab</li>
+          </ul>
+        </div>
+
+        <ol class="chain" aria-label="Trust ledger entries">
+          <li class="block reveal">
+            <div class="block__row"><span class="block__intent">message Amma on WhatsApp</span><span class="badge badge--ok">completed</span></div>
+            <div class="block__hash"><span>prev 7a3f1c</span><span class="arrow">&rarr;</span><span class="block__entry">c91d04</span><span class="tick" aria-hidden="true"></span></div>
+          </li>
+          <li class="block reveal">
+            <div class="block__row"><span class="block__intent">reorder my usual dosa</span><span class="badge badge--ok">completed</span></div>
+            <div class="block__hash"><span>prev c91d04</span><span class="arrow">&rarr;</span><span class="block__entry">2f8be7</span><span class="tick" aria-hidden="true"></span></div>
+          </li>
+          <li class="block reveal">
+            <div class="block__row"><span class="block__intent">pay the electricity bill</span><span class="badge badge--manual">needs confirm</span></div>
+            <div class="block__hash"><span>prev 2f8be7</span><span class="arrow">&rarr;</span><span class="block__entry">b40a19</span><span class="tick" aria-hidden="true"></span></div>
+          </li>
+          <li class="block reveal">
+            <div class="block__row"><span class="block__intent">query_memory &middot; mcp / claude-code</span><span class="badge badge--ok">completed</span></div>
+            <div class="block__hash"><span>prev b40a19</span><span class="arrow">&rarr;</span><span class="block__entry">e5677d</span><span class="tick" aria-hidden="true"></span></div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="capabilities" aria-labelledby="cap-h">
+      <div class="section__head reveal">
+        <p class="kicker">What it carries</p>
+        <h2 id="cap-h">Capabilities, kept local</h2>
+      </div>
+      <div class="cards">
+        <article class="card reveal"><h3>Voice</h3><p>Wake word and speech-to-text via Vosk — open, no key, no account. Foreground service so it works with the screen off.</p></article>
+        <article class="card reveal"><h3>Memory</h3><p>ONNX MiniLM embeddings plus full-text search over your SMS and messages. Per-source retention and a one-tap forget.</p></article>
+        <article class="card reveal"><h3>MCP server</h3><p>A Ktor HTTP+SSE server on your LAN. Claude Code can query memory, list skills, and act — every call authenticated and ledgered.</p></article>
+        <article class="card reveal"><h3>Drivers</h3><p>Per-app skills described in YAML and run against the accessibility tree. WhatsApp ships first; the rest are just manifests.</p></article>
+      </div>
+    </section>
+
+    <section class="section" id="stack" aria-labelledby="stack-h">
+      <div class="section__head reveal">
+        <p class="kicker">Under the hood</p>
+        <h2 id="stack-h">Built like production Android</h2>
+        <p class="section__lead">
+          Native Kotlin and Jetpack Compose, a Gradle multi-module graph with convention plugins,
+          Hilt, and Room. Every device-only capability sits behind an interface with a fake, so the
+          logic is unit-tested on the JVM — 102 tests and counting.
+        </p>
+      </div>
+      <ul class="stack-list reveal">
+        <li><span>Reasoning</span>AICore · Gemini Nano</li>
+        <li><span>Voice</span>Vosk</li>
+        <li><span>Memory</span>ONNX Runtime · MiniLM-L6-v2</li>
+        <li><span>Storage</span>Room · SQLCipher · Keystore</li>
+        <li><span>Bridge</span>Ktor · MCP (JSON-RPC)</li>
+        <li><span>UI</span>Jetpack Compose · Material 3</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer__brand"><span class="wordmark__mark" aria-hidden="true"></span> atlas</div>
+    <p>Sideload-only &middot; Apache-2.0 &middot; no telemetry &middot; no cloud. Optimised for the Galaxy&nbsp;S23.</p>
+    <p class="site-footer__fine">Atlas uses Android's Accessibility Service to drive apps that expose no API. Everything it does is recorded in the on-device trust ledger.</p>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
