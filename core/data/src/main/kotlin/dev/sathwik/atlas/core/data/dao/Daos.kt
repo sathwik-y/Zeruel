@@ -77,6 +77,21 @@ interface MemoryDao {
 
     @Query("SELECT * FROM memory_entries")
     suspend fun all(): List<MemoryEntryEntity>
+
+    @Query(
+        "SELECT * FROM memory_entries WHERE rowid IN " +
+            "(SELECT rowid FROM memory_fts WHERE memory_fts MATCH :query)",
+    )
+    suspend fun searchKeyword(query: String): List<MemoryEntryEntity>
+
+    @Query("DELETE FROM memory_entries WHERE retentionExpiresAt IS NOT NULL AND retentionExpiresAt <= :now")
+    suspend fun deleteExpired(now: Long): Int
+
+    @Query("DELETE FROM memory_entries")
+    suspend fun deleteAll()
+
+    @Query("SELECT COUNT(*) FROM memory_entries")
+    suspend fun count(): Int
 }
 
 @Dao
