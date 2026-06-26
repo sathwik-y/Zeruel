@@ -10,6 +10,22 @@ import dev.sathwik.atlas.feature.mcp.tool.ScreenReaderPort
 import dev.sathwik.atlas.feature.mcp.tool.SkillCatalogPort
 import dev.sathwik.atlas.feature.mcp.tool.SkillExecutionPort
 import dev.sathwik.atlas.feature.mcp.tool.SkillSummary
+import dev.sathwik.atlas.core.data.dao.McpClientDao
+import dev.sathwik.atlas.core.data.entity.McpClientEntity
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+
+class FakeMcpClientDao(seed: List<McpClientEntity> = emptyList()) : McpClientDao {
+    val rows = seed.associateBy { it.id }.toMutableMap()
+    override suspend fun upsert(entity: McpClientEntity) { rows[entity.id] = entity }
+    override fun stream(): Flow<List<McpClientEntity>> = flowOf(rows.values.toList())
+    override suspend fun byKeyHash(hash: String): McpClientEntity? =
+        rows.values.firstOrNull { it.apiKeyHash == hash }
+    override suspend fun touch(id: String, ts: Long) {
+        rows[id]?.let { rows[id] = it.copy(lastUsedAt = ts) }
+    }
+    override suspend fun delete(id: String) { rows.remove(id) }
+}
 
 class FakeMemoryQueryPort(private val hits: List<MemoryHit>) : MemoryQueryPort {
     var lastQuery: String? = null
