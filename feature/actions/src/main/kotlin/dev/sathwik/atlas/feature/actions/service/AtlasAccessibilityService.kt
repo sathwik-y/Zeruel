@@ -1,0 +1,139 @@
+package dev.sathwik.atlas.feature.actions.service
+
+import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
+import android.content.Intent
+import android.graphics.Path
+import android.os.Bundle
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import dev.sathwik.atlas.feature.actions.control.AccessibilityController
+import dev.sathwik.atlas.feature.actions.control.GlobalAction
+import dev.sathwik.atlas.feature.actions.control.NodeSelector
+import dev.sathwik.atlas.feature.actions.control.ScrollDirection
+import dev.sathwik.atlas.feature.actions.control.UiNode
+import kotlinx.coroutines.delay
+
+/**
+ * The single AccessibilityService. Exposes itself as an [AccessibilityController] via a static
+ * holder so the action ladder can drive it. On-device behaviour is verified on the device; the
+ * logic that *uses* this is unit-tested through [AccessibilityController] fakes.
+ */
+class AtlasAccessibilityService : AccessibilityService(), AccessibilityController {
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        instance = this
+    }
+
+    override fun onDestroy() {
+        if (instance === this) instance = null
+        super.onDestroy()
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) { /* used in later phases */ }
+
+    override fun onInterrupt() { /* no-op */ }
+
+    // --- AccessibilityController ---
+
+    override suspend fun launchApp(packageName: String): Boolean {
+        val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return false
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(intent)
+        delay(SETTLE_MS)
+        return true
+    }
+
+    override suspend fun findNode(selector: NodeSelector): UiNode? = findInfo(selector)?.toUiNode()
+
+    override suspend fun waitForNode(selector: NodeSelector, timeoutMs: Long): UiNode? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            findInfo(selector)?.let { return it.toUiNode() }
+            delay(POLL_MS)
+        }
+        return null
+    }
+
+    override suspend fun click(node: UiNode): Boolean {
+        val info = node.id?.let { byId(it) } ?: node.text?.let { byText(it) } ?: return false
+        return info.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+    }
+
+    override suspend fun setText(node: UiNode, text: String): Boolean {
+        val info = node.id?.let { byId(it) } ?: return false
+        val args = Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+        }
+        return info.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+    }
+
+    override suspend fun scroll(direction: ScrollDirection): Boolean =
+        rootInActiveWindow?.performAction(
+            if (direction == ScrollDirection.DOWN || direction == ScrollDirection.RIGHT) {
+                AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+            } else {
+                AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+            },
+        ) ?: false
+
+    override suspend fun globalAction(action: GlobalAction): Boolean = performGlobalAction(
+        when (action) {
+            GlobalAction.HOME -> GLOBAL_ACTION_HOME
+            GlobalAction.BACK -> GLOBAL_ACTION_BACK
+            GlobalAction.RECENTS -> GLOBAL_ACTION_RECENTS
+            GlobalAction.NOTIFICATIONS -> GLOBAL_ACTION_NOTIFICATIONS
+        },
+    )
+
+    override suspend fun tap(x: Int, y: Int): Boolean {
+        val path = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
+        val stroke = GestureDescription.StrokeDescription(path, 0, 50)
+        val gesture = GestureDescription.Builder().addStroke(stroke).build()
+        return dispatchGesture(gesture, null, null)
+    }
+
+    override suspend fun currentPackage(): String? = rootInActiveWindow?.packageName?.toString()
+
+    override suspend fun isSecureSurface(): Boolean {
+        // Heuristic: if we cannot read the active window content, treat it as a protected surface.
+        return rootInActiveWindow == null
+    }
+
+    // --- helpers ---
+
+    private fun byId(id: String): AccessibilityNodeInfo? =
+        rootInActiveWindow?.findAccessibilityNodeInfosByViewId(id)?.firstOrNull()
+
+    private fun byText(text: String): AccessibilityNodeInfo? =
+        rootInActiveWindow?.findAccessibilityNodeInfosByText(text)?.firstOrNull()
+
+    private fun findInfo(selector: NodeSelector): AccessibilityNodeInfo? = when {
+        selector.resourceId != null -> byId(selector.resourceId)
+        selector.text != null -> byText(selector.text)
+        selector.contentDesc != null ->
+            rootInActiveWindow?.let { findByContentDesc(it, selector.contentDesc) }
+        else -> null
+    }
+
+    private fun findByContentDesc(root: AccessibilityNodeInfo, desc: String): AccessibilityNodeInfo? {
+        if (root.contentDescription?.toString() == desc) return root
+        for (i in 0 until root.childCount) {
+            root.getChild(i)?.let { child ->
+                findByContentDesc(child, desc)?.let { return it }
+            }
+        }
+        return null
+    }
+
+    companion object {
+        @Volatile
+        var instance: AtlasAccessibilityService? = null
+            private set
+
+        private const val SETTLE_MS = 1_200L
+        private const val POLL_MS = 200L
+    }
+}
