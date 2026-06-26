@@ -37,6 +37,7 @@ dependencies {
     implementation(project(":feature:reasoning"))
     implementation(project(":feature:voice"))
     implementation(project(":feature:memory"))
+    implementation(project(":feature:mcp"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
