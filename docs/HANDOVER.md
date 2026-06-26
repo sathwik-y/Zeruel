@@ -1,56 +1,61 @@
-# Atlas — Agent Handover
+# Atlas — Agent Handover (finish the build)
 
-You are continuing the build of **Atlas**, a fully on-device Android personal assistant, from a detailed spec. The previous agent built Phases 0–4. Pick up at **Phase 5**.
+You are taking over **Atlas**, a fully on-device Android personal assistant. **All 9 phases of the
+spec are coded, the project compiles, and 102 JVM unit tests pass** — but it is a **scaffold that
+compiles, not a verified working app**. Your job: **finish the wiring so it runs end-to-end, make it
+sideloadable + testable on a Galaxy S23, tweak the landing page, and give the project a real name**
+(the current "Atlas" is a placeholder).
 
 ## 0. Read these first (authoritative, in order)
-1. `atlas-android-assistant-spec.md` — the product spec (what Atlas is).
-2. `docs/superpowers/specs/2026-06-25-atlas-android-assistant-design.md` — **resolved engineering decisions; overrides the spec where they differ.**
-3. `docs/superpowers/plans/2026-06-25-phase-*.md` — the per-phase implementation plans (0–4 done; use them as the template for new phases).
-4. This file.
+1. This file.
+2. `atlas-android-assistant-spec.md` — the product spec (what Atlas is).
+3. `docs/superpowers/specs/2026-06-25-atlas-android-assistant-design.md` — resolved decisions; overrides the spec.
+4. `docs/superpowers/plans/2026-06-26-phase-{5..9}-*.md` — the per-phase plans already executed (templates for new work).
+5. Your recalled memory: **`atlas-finish-tasks`** (the actionable checklist), plus `atlas-project`, `atlas-architecture`, `atlas-build-env`, `atlas-commit-style`.
 
-## 1. Who the user is / how they want you to work
-- User: **Sathwik** — strong full-stack engineer, new to Android. He **delegates all major technical decisions to you**; only ask him **feature/experience** questions (use a multiple-choice question tool when you do).
-- **Pacing:** "keep building, phase by phase" — work autonomously through phases, merge each to `main`, and give a short checkpoint at each phase boundary. Don't stop to ask permission for technical choices.
-- **Commits (hard rules):** NO AI/Claude signature in commit messages. Make the **maximum number of small atomic commits** (conventional prefixes `feat:`/`build:`/`ci:`/`docs:`/`test:`). One logical change per commit.
-- **Methodology (superpowers skills):** for each phase — `writing-plans` (write `docs/superpowers/plans/…`, commit it) → work on a **`phase-N-<name>` branch** → `executing-plans` (TDD: failing test → impl → green → commit) → `finishing-a-development-branch` (verify, then `git merge --no-ff` to `main`, delete branch). Use `Fake*` impls for device-only code so logic is JVM-unit-tested.
+## 1. Who the user is / how to work
+- User: **Sathwik** — strong full-stack engineer, new to Android. He **delegates all technical decisions to you**; only ask **feature/experience** questions (multiple-choice). Otherwise build autonomously and checkpoint briefly.
+- **Commits:** maximum number of small atomic commits, conventional prefixes (`feat:`/`fix:`/`build:`/`docs:`/`test:`), **NO AI/Claude signature**. Work on a `topic-<name>` branch, then `git merge --no-ff` to `main`.
+- **Methodology (superpowers):** `writing-plans` → `executing-plans` (TDD: failing test → impl → green → commit) → `finishing-a-development-branch`. Device-only code behind interfaces with `Fake*` impls, unit-tested on the JVM.
 
-## 2. Locked decisions / constraints (do not relitigate)
-- **Native Kotlin + Jetpack Compose**, Gradle multi-module + convention plugins (`build-logic`). Hilt, Room, Coroutines. Namespace `dev.sathwik.atlas.*`.
-- **Strictly on-device. ZERO cloud, zero account.** If something can't run locally, the feature degrades/disables — it never phones home. (No cloud LLM fallback exists; don't add one.)
-- On-device LLM = **AICore/Gemini Nano** primary (`AiCoreLlmEngine`) + deterministic **heuristic fallback**. No bundled model.
-- Voice = **Vosk** (open, no key), behind `HotwordDetector`/`SttEngine`.
-- `minSdk 34`, `targetSdk 35`, `compileSdk 35`. Target device **Galaxy S23** (Snapdragon 8 Gen 2).
-- V1 driver set: WhatsApp (done), then Gmail, Swiggy, Rapido, PhonePe, Calendar, Notes.
+## 2. Locked constraints (do not relitigate)
+- Native **Kotlin + Jetpack Compose**, Gradle multi-module + convention plugins (`build-logic`). Hilt, Room, Coroutines. Namespace `dev.sathwik.atlas.*` (**will change with the rename — see §5**).
+- **Strictly on-device. ZERO cloud, zero account, no telemetry.** A capability that can't run locally degrades/disables.
+- On-device LLM = AICore/Gemini Nano + deterministic heuristic fallback. Voice = Vosk. Embeddings = ONNX MiniLM. `minSdk 34`, `targetSdk/compileSdk 35`. Target device **Galaxy S23**.
 
-## 3. Build & verify — THIS IS THE KEY ADVANTAGE
-A full Android SDK is installed locally, so you can **compile and unit-test for real in-sandbox** (don't write code blind):
-- SDK at `C:\Users\sathw\AppData\Local\Android\Sdk`; `local.properties` already points to it (gitignored).
-- Use the **PowerShell tool** (env vars don't persist between calls, so set `JAVA_HOME` each time):
-  ```
-  $env:JAVA_HOME="C:\Program Files\Java\jdk-21"; Set-Location "D:\Projects\androidassistant"; .\gradlew.bat <tasks> --console=plain
-  ```
-- Tasks: `test` (all JVM unit tests), `:<module>:testDebugUnitTest --tests "*X*"`, `lintDebug`, `assembleDebug` → APK at `app\build\outputs\apk\debug\app-debug.apk`.
-- **Gotcha:** don't run `clean` (Windows file-lock fails it); use incremental. First build downloads deps (~5 min), then config-cache is fast.
-- Verify every phase with `test assembleDebug` (green) before merging. Confirm test methods actually ran (read `build/test-results/**/*.xml`), don't trust "BUILD SUCCESSFUL" alone for new tests.
+## 3. Build & verify — THE key advantage
+A real Android SDK is installed locally; compile + unit-test for real (never write code blind):
+```
+$env:JAVA_HOME="C:\Program Files\Java\jdk-21"; Set-Location "D:\Projects\androidassistant"; .\gradlew.bat test assembleDebug --console=plain
+```
+- **Don't run `clean`** (Windows file-lock); use incremental. Confirm new tests actually ran via `build/test-results/**/*.xml`, not just "BUILD SUCCESSFUL".
+- There is **no emulator or device here** — on-device behavior (AICore, mic/Vosk, ONNX, accessibility tapping, MCP-over-LAN) is **compile-verified only**. Final proof is on the S23; `docs/demo-script.md` is the runbook.
 
-## 4. Exact status (as of this handover)
-- **Phases 0–4 DONE and merged to `main`.** ~55 unit tests pass, 52 commits, `test assembleDebug` green, APK ~118 MB.
-  - P0 Foundation · P1 Data + hash-chained Trust Ledger (Room/SQLCipher) · P2 Action Ladder + Accessibility (AppDriver SDK, YAML drivers, WhatsApp, secure-surface guard) · P3 Reasoning (real AICore Gemini Nano + heuristic, plan parser, Planner) · P4 Voice (Vosk hotword+STT, foreground service).
-- Module/pattern map + every build gotcha already solved: see the `atlas-architecture` memory.
+## 4. Exact status (2026-06-26)
+- **Phases 0–9 merged to `main`.** 102 unit tests pass; `test assembleDebug` green; debug APK ≈ 99 MB (arm64-v8a). Modules: `:core:{model,common,designsystem,data}`, `:feature:{actions,reasoning,voice,memory,mcp,assistant,learner}`, `:app`.
+- **What genuinely works (logic tested + wired):** text chat → planner → action ladder → trust ledger → reply (Chat tab is wired to `AtlasOrchestrator`); the 5-screen Compose UI; memory hybrid-search ranking; hash-chained ledger + verify; MCP JSON-RPC protocol/auth/dispatch; learner/macro/marketplace logic.
+- See `atlas-finish-tasks` memory for the full module/decision map.
 
-## 5. What's next
-**P5 Memory** → P6 MCP server → **P7 full Compose UI** (where it becomes visibly usable — consider doing a small top-level orchestrator + UI earlier if the user wants to *see* it run on the S23) → P8 advanced (learner, macro recorder, marketplace, Tier-1 AppFunctions, Tier-3 Vision) → P9 landing page.
+## 5. YOUR MANDATE — make it actually end-to-end (the gaps, verified)
+Each is mostly **integration, not invention**. Do them TDD where there's logic; provide on-device smoke steps.
+1. **Voice → orchestrator** — `VoiceService` runs the pipeline but ignores `VoicePipeline.transcripts`. Collect them → `AssistantEngine.handle(t, TriggerType.VOICE)` → reply via on-device `TextToSpeech` and/or notification. Recommended: an **`:app` coordinator** (started from `AtlasApplication`) injecting the singleton `VoicePipeline` + `AssistantEngine` — keeps the "only `:feature:assistant` crosses to features" rule.
+2. **Start the MCP server** — `KtorMcpServer` is built/injected but nothing calls `.start()`. Add a foreground service (mirror `VoiceService`) + a Settings toggle + manifest entry.
+3. **De-stub `execute_skill`** — `app/.../app/mcp/Adapters.kt::ExecuteSkillAdapter` returns "requires_manual". Inject `ActionLadder` and actually execute; keep ledgering.
+4. **De-stub `read_screen`** — add a screen-snapshot method to `AccessibilityController` (impl in `AtlasAccessibilityService` via `NodeMapper`); `ScreenReaderAdapter` calls it.
+5. **Enforce the trust ladder** — `TrustLevel`/ASK_EVERY_TIME is stored but never checked before executing. Gate execution on it (the spec's core safety promise — currently unfulfilled).
+6. **Surface learner / macro / marketplace** — they have engines but no UI and aren't invoked. Wire into Settings; add a real `SkillManifestSource` (bundled assets); run the learner over the ledger.
+7. **Model provisioning UX** — voice + memory do nothing without the Vosk + MiniLM models on-device. Add a first-run import (SAF picker) or bundle MiniLM (~23 MB) in assets. **This is a hard blocker for "ready to test".**
+8. *(Optional for the demo)* additional memory readers (WhatsApp/Gmail/…) behind `MemorySourceReader`.
 
-**P5 Memory** (`:feature:memory`): source readers (start with **SMS** via `ContentResolver content://sms`), on-device embeddings (ONNX MiniLM-L6-v2 INT8 via ONNX Runtime Mobile), vector search (sqlite-vec if you can bundle the extension, else cosine-similarity over a BLOB column) + FTS5 keyword, per-source retention + "forget". Reuse `:core:data` (the `memory_entries` entity + `MemoryDao` already exist). Keep readers/embedder behind interfaces with fakes; unit-test ranking/dedup/quantization on the JVM.
+## 6. The two product asks
+- **Rename the project** ("Atlas" is a placeholder). Run a short naming exercise WITH Sathwik. Decide scope: display-name + landing only (cheap) vs full `dev.sathwik.atlas` namespace refactor (every file + Hilt + Room + manifests + `applicationId` — one big mechanical commit). Theme: on-device / private / trust. Starter shortlist: Aegis, Bastion, Warden, Keep, Lokal, Onyx, Tether, Sentinel (check Play-store/trademark collisions). Update README + `landing/` when it lands.
+- **Tweak the landing page** (`landing/index.html`/`styles.css`/`app.js`) — Sathwik wants changes; **ask what** (it's a feature/experience decision). Current design: "device-at-night" deep blue-slate + warm amber, Space Grotesk + IBM Plex, signature = animated hash-chain ledger.
 
-## 6. Open TODOs / debts to fold in
-- **Top-level orchestrator** not built yet: wire `VoicePipeline` transcript → `Planner.plan` (feed `List<SkillInfo>` derived from `DriverRegistry`) → `ActionLadder.execute` → `LedgerRepository.append` → spoken/visual reply. Likely an `:app` coordinator or a small `:feature:assistant`. Good to do alongside P7 UI.
-- **APK slimming:** add `abiFilters("arm64-v8a")` (or ABI splits) — SQLCipher+Vosk+AICore bundle 4 ABIs; arm64-only ~halves the 118 MB for the S23.
-- **Vosk model (~50 MB)** provisioning UX (download/import into `filesDir/vosk-model`); engines already degrade gracefully when absent.
-- **GitHub/CI APK delivery is deferred** (user said "decide later"; `gh` installed but not authenticated). CI workflow already committed at `.github/workflows/ci.yml` — when the user wants it, have them run `! gh auth login`, then push; CI builds the APK artifact.
-- Device-only paths (accessibility automation, AICore on the actual S23, mic/STT, foreground service) can only be verified by the user on the phone — provide an on-device smoke-test checklist per phase.
+## 7. Owner items (not code — Sathwik / accounts)
+- **Git author is `sathwik-ezora` on every commit** — his Ezora work identity, **not his final identity**. He said "fix later." Offer to re-author the branch once he gives a name/email (repo-local `git config`, or filter-branch for history).
+- **CI / APK delivery deferred** (`gh` not authenticated). `.github/workflows/ci.yml` exists.
 
-## 7. First actions for the next agent
-1. Read §0 docs + the `atlas-project`, `atlas-architecture`, `atlas-build-env`, `atlas-commit-style` memories.
-2. Run `test assembleDebug` once to confirm the tree is green on your machine.
-3. Invoke `superpowers:writing-plans`, write the Phase 5 plan, and proceed per §1's methodology.
+## 8. First actions
+1. Read §0 docs + the memories (esp. `atlas-finish-tasks`).
+2. Run `test assembleDebug` once to confirm green on your machine.
+3. Ask Sathwik the two feature questions (landing changes; rename shortlist + how deep). Then `writing-plans` for a "Phase 10 — wire it up + provisioning" pass and go, gap by gap.
