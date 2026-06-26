@@ -1,5 +1,7 @@
 package dev.sathwik.atlas.feature.memory
 
+import dev.sathwik.atlas.core.data.dao.MemoryDao
+import dev.sathwik.atlas.core.data.entity.MemoryEntryEntity
 import dev.sathwik.atlas.feature.memory.embed.EmbeddingMath
 
 /**
@@ -19,4 +21,26 @@ class FakeEmbedder(
         for (i in vocab.indices) v[i] = words.count { it == vocab[i] }.toFloat()
         return EmbeddingMath.l2Normalize(v)
     }
+}
+
+/** In-memory MemoryDao for JVM tests (keyword search is a naive substring match). */
+class FakeMemoryDao : MemoryDao {
+    val rows = mutableMapOf<String, MemoryEntryEntity>()
+
+    override suspend fun upsert(entity: MemoryEntryEntity) { rows[entity.id] = entity }
+    override suspend fun bySource(source: String): List<MemoryEntryEntity> =
+        rows.values.filter { it.source == source }.sortedByDescending { it.indexedAt }
+    override suspend fun deleteSource(source: String) {
+        rows.values.toList().filter { it.source == source }.forEach { rows.remove(it.id) }
+    }
+    override suspend fun all(): List<MemoryEntryEntity> = rows.values.toList()
+    override suspend fun searchKeyword(query: String): List<MemoryEntryEntity> =
+        rows.values.filter { r -> query.split(' ').any { r.content.contains(it, ignoreCase = true) } }
+    override suspend fun deleteExpired(now: Long): Int {
+        val gone = rows.values.toList().filter { it.retentionExpiresAt != null && it.retentionExpiresAt!! <= now }
+        gone.forEach { rows.remove(it.id) }
+        return gone.size
+    }
+    override suspend fun deleteAll() { rows.clear() }
+    override suspend fun count(): Int = rows.size
 }
