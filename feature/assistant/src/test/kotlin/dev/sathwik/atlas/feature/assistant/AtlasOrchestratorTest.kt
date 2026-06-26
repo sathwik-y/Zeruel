@@ -22,7 +22,7 @@ class AtlasOrchestratorTest {
         dao: FakeAuditDao = FakeAuditDao(),
     ): Pair<AtlasOrchestrator, FakeAuditDao> {
         val registry = DriverRegistry(drivers)
-        val ladder = ActionLadder(registry) { controller }
+        val ladder = ActionLadder(registry, { controller })
         val ledger = LedgerRepository(dao, FixedAtlasClock(1_000L))
         return AtlasOrchestrator(planner, registry, ladder, ledger) to dao
     }
