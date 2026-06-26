@@ -102,6 +102,12 @@ interface McpClientDao {
     @Query("SELECT * FROM mcp_clients ORDER BY createdAt DESC")
     fun stream(): Flow<List<McpClientEntity>>
 
+    @Query("SELECT * FROM mcp_clients WHERE apiKeyHash = :hash LIMIT 1")
+    suspend fun byKeyHash(hash: String): McpClientEntity?
+
+    @Query("UPDATE mcp_clients SET lastUsedAt = :ts WHERE id = :id")
+    suspend fun touch(id: String, ts: Long)
+
     @Query("DELETE FROM mcp_clients WHERE id = :id")
     suspend fun delete(id: String)
 }
