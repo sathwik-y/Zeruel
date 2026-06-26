@@ -2,6 +2,7 @@ package dev.sathwik.atlas.feature.memory
 
 import dev.sathwik.atlas.core.data.dao.MemoryDao
 import dev.sathwik.atlas.core.data.entity.MemoryEntryEntity
+import dev.sathwik.atlas.core.model.MemorySource
 import dev.sathwik.atlas.feature.memory.embed.EmbeddingMath
 
 /**
@@ -43,4 +44,13 @@ class FakeMemoryDao : MemoryDao {
     }
     override suspend fun deleteAll() { rows.clear() }
     override suspend fun count(): Int = rows.size
+}
+
+/** Source reader backed by a fixed list, honouring the [sinceMillis] filter. */
+class FakeSourceReader(
+    override val source: MemorySource,
+    private val records: List<RawRecord>,
+) : MemorySourceReader {
+    override suspend fun read(sinceMillis: Long): List<RawRecord> =
+        records.filter { it.timestampMillis > sinceMillis }
 }
