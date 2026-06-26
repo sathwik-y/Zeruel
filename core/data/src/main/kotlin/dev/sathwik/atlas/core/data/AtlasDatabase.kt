@@ -15,6 +15,7 @@ import dev.sathwik.atlas.core.data.entity.InteractionEntity
 import dev.sathwik.atlas.core.data.entity.LearnerSuggestionEntity
 import dev.sathwik.atlas.core.data.entity.McpClientEntity
 import dev.sathwik.atlas.core.data.entity.MemoryEntryEntity
+import dev.sathwik.atlas.core.data.entity.MemoryFtsEntity
 import dev.sathwik.atlas.core.data.entity.SkillEntity
 
 @Database(
@@ -23,11 +24,12 @@ import dev.sathwik.atlas.core.data.entity.SkillEntity
         ExecutionEntity::class,
         SkillEntity::class,
         MemoryEntryEntity::class,
+        MemoryFtsEntity::class,
         AuditChainEntity::class,
         McpClientEntity::class,
         LearnerSuggestionEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class AtlasDatabase : RoomDatabase() {
