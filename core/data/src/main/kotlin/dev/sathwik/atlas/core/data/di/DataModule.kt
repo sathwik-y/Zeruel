@@ -45,6 +45,7 @@ object DataModule {
         val factory = SupportOpenHelperFactory(keyProvider.passphrase())
         return Room.databaseBuilder(context, AtlasDatabase::class.java, AtlasDatabase.NAME)
             .openHelperFactory(factory)
+            .fallbackToDestructiveMigration()
             .build()
     }
 

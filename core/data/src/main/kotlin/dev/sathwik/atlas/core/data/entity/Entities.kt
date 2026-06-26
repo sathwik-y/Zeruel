@@ -1,6 +1,7 @@
 package dev.sathwik.atlas.core.data.entity
 
 import androidx.room.Entity
+import androidx.room.Fts4
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
@@ -99,4 +100,12 @@ data class LearnerSuggestionEntity(
     val evidenceInteractionIds: String,
     val proposedChangeJson: String,
     val status: String,
+)
+
+/** External-content FTS4 mirror of memory_entries for keyword search (shares rowid). */
+@Fts4(contentEntity = MemoryEntryEntity::class)
+@Entity(tableName = "memory_fts")
+data class MemoryFtsEntity(
+    val subject: String,
+    val content: String,
 )
