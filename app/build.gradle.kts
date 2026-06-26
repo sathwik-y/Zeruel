@@ -9,6 +9,11 @@ android {
         applicationId = "dev.sathwik.atlas"
         versionCode = 1
         versionName = "0.1.0"
+        // Target device is the Galaxy S23 (arm64-v8a). Restricting ABIs drops the bundled
+        // SQLCipher/Vosk/AICore/ONNX native libs from 4 architectures to 1 (~halves the APK).
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
     buildTypes {
         debug {
