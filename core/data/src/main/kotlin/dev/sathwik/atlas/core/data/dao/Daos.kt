@@ -60,6 +60,9 @@ interface SkillDao {
     @Query("SELECT * FROM skills ORDER BY displayName ASC")
     fun stream(): Flow<List<SkillEntity>>
 
+    @Query("SELECT * FROM skills ORDER BY displayName ASC")
+    suspend fun allOnce(): List<SkillEntity>
+
     @Query("SELECT * FROM skills WHERE packageName = :pkg LIMIT 1")
     suspend fun byPackage(pkg: String): SkillEntity?
 }

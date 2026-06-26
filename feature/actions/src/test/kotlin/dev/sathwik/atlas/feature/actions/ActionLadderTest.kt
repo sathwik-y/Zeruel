@@ -13,7 +13,7 @@ class ActionLadderTest {
     private fun registry() = DriverRegistry(setOf(WhatsAppDriver()))
 
     @Test fun `dispatches to the matching driver and succeeds`() = runTest {
-        val ladder = ActionLadder(registry()) { FakeAccessibilityController() }
+        val ladder = ActionLadder(registry(), { FakeAccessibilityController() })
         val result = ladder.execute(
             ActionStep("whatsapp", "send_message", mapOf("to" to "Mom", "text" to "hi")),
         )
@@ -21,13 +21,13 @@ class ActionLadderTest {
     }
 
     @Test fun `unknown skill returns Failure`() = runTest {
-        val ladder = ActionLadder(registry()) { FakeAccessibilityController() }
+        val ladder = ActionLadder(registry(), { FakeAccessibilityController() })
         val result = ladder.execute(ActionStep("tinder", "swipe", emptyMap()))
         assertThat(result).isInstanceOf(ActionResult.Failure::class.java)
     }
 
     @Test fun `null controller returns Failure`() = runTest {
-        val ladder = ActionLadder(registry()) { null }
+        val ladder = ActionLadder(registry(), { null })
         val result = ladder.execute(ActionStep("whatsapp", "send_message", mapOf("to" to "A", "text" to "b")))
         assertThat(result).isInstanceOf(ActionResult.Failure::class.java)
     }

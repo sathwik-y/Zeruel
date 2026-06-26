@@ -39,6 +39,7 @@ dependencies {
     implementation(project(":feature:memory"))
     implementation(project(":feature:mcp"))
     implementation(project(":feature:assistant"))
+    implementation(project(":feature:learner"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
