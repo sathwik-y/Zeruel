@@ -6,7 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import dagger.hilt.android.AndroidEntryPoint
 import dev.sathwik.atlas.core.designsystem.theme.AtlasTheme
-import dev.sathwik.atlas.navigation.AtlasNavHost
+import dev.sathwik.atlas.feature.assistant.ui.AtlasApp
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -15,7 +15,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             AtlasTheme {
-                AtlasNavHost()
+                AtlasApp()
             }
         }
     }
