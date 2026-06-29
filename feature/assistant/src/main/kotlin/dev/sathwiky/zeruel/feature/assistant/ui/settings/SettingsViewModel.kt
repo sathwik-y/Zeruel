@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.sathwiky.zeruel.core.data.repo.McpClientRepository
 import dev.sathwiky.zeruel.core.model.MemorySource
 import dev.sathwiky.zeruel.feature.assistant.ModelProvisioning
+import dev.sathwiky.zeruel.feature.assistant.ServiceController
 import dev.sathwiky.zeruel.feature.memory.store.MemoryStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,6 +26,7 @@ class SettingsViewModel @Inject constructor(
     private val clients: McpClientRepository,
     private val store: MemoryStore,
     private val provisioning: ModelProvisioning,
+    private val services: ServiceController,
 ) : ViewModel() {
 
     val clientNames: StateFlow<List<String>> = clients.stream()
@@ -39,7 +41,23 @@ class SettingsViewModel @Inject constructor(
     private val _status = MutableStateFlow<String?>(null)
     val status: StateFlow<String?> = _status.asStateFlow()
 
+    private val _voiceRunning = MutableStateFlow(false)
+    val voiceRunning: StateFlow<Boolean> = _voiceRunning.asStateFlow()
+
+    private val _mcpRunning = MutableStateFlow(false)
+    val mcpRunning: StateFlow<Boolean> = _mcpRunning.asStateFlow()
+
     init { refreshModels() }
+
+    fun setVoiceRunning(on: Boolean) {
+        if (on) services.startVoice() else services.stopVoice()
+        _voiceRunning.value = on
+    }
+
+    fun setMcpRunning(on: Boolean) {
+        if (on) services.startMcp() else services.stopMcp()
+        _mcpRunning.value = on
+    }
 
     fun registerClient(name: String) {
         val trimmed = name.trim().ifEmpty { "client" }
