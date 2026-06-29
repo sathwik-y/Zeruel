@@ -1,1 +1,1 @@
-# Atlas release rules (populated when minification is enabled in a later phase).
+# Zeruel release rules (populated when minification is enabled in a later phase).

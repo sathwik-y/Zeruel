@@ -1,10 +1,10 @@
 plugins {
-    alias(libs.plugins.atlas.android.library)
-    alias(libs.plugins.atlas.hilt)
+    alias(libs.plugins.zeruel.android.library)
+    alias(libs.plugins.zeruel.hilt)
     alias(libs.plugins.kotlin.serialization)
 }
 android {
-    namespace = "dev.sathwik.atlas.feature.mcp"
+    namespace = "dev.sathwiky.zeruel.feature.mcp"
 }
 dependencies {
     implementation(project(":core:model"))

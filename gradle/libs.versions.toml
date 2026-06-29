@@ -81,8 +81,8 @@ hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 
 # Convention plugins defined by this project's build-logic (no version: resolved from included build).
-atlas-android-application = { id = "atlas.android.application" }
-atlas-android-library = { id = "atlas.android.library" }
-atlas-android-compose = { id = "atlas.android.compose" }
-atlas-kotlin-library = { id = "atlas.kotlin.library" }
-atlas-hilt = { id = "atlas.hilt" }
+zeruel-android-application = { id = "zeruel.android.application" }
+zeruel-android-library = { id = "zeruel.android.library" }
+zeruel-android-compose = { id = "zeruel.android.compose" }
+zeruel-kotlin-library = { id = "zeruel.kotlin.library" }
+zeruel-hilt = { id = "zeruel.hilt" }

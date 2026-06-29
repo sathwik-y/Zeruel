@@ -10,7 +10,7 @@
 
     <application>
         <service
-            android:name=".service.AtlasAccessibilityService"
+            android:name=".service.ZeruelAccessibilityService"
             android:exported="false"
             android:label="@string/accessibility_service_label"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">

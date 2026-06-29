@@ -1,10 +1,10 @@
 plugins {
-    alias(libs.plugins.atlas.android.library)
-    alias(libs.plugins.atlas.hilt)
+    alias(libs.plugins.zeruel.android.library)
+    alias(libs.plugins.zeruel.hilt)
     alias(libs.plugins.kotlin.serialization)
 }
 android {
-    namespace = "dev.sathwik.atlas.core.data"
+    namespace = "dev.sathwiky.zeruel.core.data"
 }
 dependencies {
     implementation(project(":core:model"))

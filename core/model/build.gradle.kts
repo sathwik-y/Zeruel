@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.atlas.kotlin.library)
+    alias(libs.plugins.zeruel.kotlin.library)
     alias(libs.plugins.kotlin.serialization)
 }
 dependencies {

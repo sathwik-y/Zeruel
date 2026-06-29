@@ -1,10 +1,10 @@
-# Atlas — On-device Android Personal Assistant
+# Zeruel — On-device Android Personal Assistant
 
 Voice-controlled. Drives your phone across apps. **Runs fully on-device — zero bytes to the cloud.**
 
-> ⚠️ **Trust statement (read first).** Atlas uses Android's Accessibility Service — the most
+> ⚠️ **Trust statement (read first).** Zeruel uses Android's Accessibility Service — the most
 > powerful permission Android grants. It can read every screen and tap anywhere. This is required
-> to drive apps that expose no API. Everything Atlas does is logged in a tamper-evident, on-device
+> to drive apps that expose no API. Everything Zeruel does is logged in a tamper-evident, on-device
 > **trust ledger** you can audit. It is **open source**, **sideload-only**, and sends nothing
 > anywhere. See [Security model](#security-model).
 
@@ -28,7 +28,7 @@ tests** pass and `./gradlew test assembleDebug` is green (debug APK ≈ 99 MB, a
 |------:|-------------|
 | 0 | Gradle multi-module foundation, convention plugins, version catalog, Material 3 shell, CI |
 | 1 | Room schema + repositories, SQLCipher/Keystore encryption, **hash-chained trust ledger** |
-| 2 | `AtlasAccessibilityService`, `AppDriver` SDK + YAML drivers, WhatsApp driver, secure-surface guard |
+| 2 | `ZeruelAccessibilityService`, `AppDriver` SDK + YAML drivers, WhatsApp driver, secure-surface guard |
 | 3 | `LlmEngine` (AICore Gemini Nano + heuristic fallback), plan parser/validator, planner |
 | 4 | Always-on **voice** — Vosk hotword + STT, microphone foreground service |
 | 5 | **Memory** — SMS reader, ONNX MiniLM embeddings, hybrid vector + FTS search, retention/forget |
@@ -46,9 +46,9 @@ tests** pass and `./gradlew test assembleDebug` is green (debug APK ≈ 99 MB, a
 - **From source:** open in Android Studio (Koala or newer) and Run, or `./gradlew assembleDebug`.
 - Minimum Android 14 (API 34). Optimised for Galaxy S23 / Snapdragon 8 Gen 2.
 - **On-device models are provisioned separately** (kept out of the repo): the Vosk model in
-  `filesDir/vosk-model`, and the MiniLM ONNX model + vocab in `filesDir/minilm/`. Atlas degrades
+  `filesDir/vosk-model`, and the MiniLM ONNX model + vocab in `filesDir/minilm/`. Zeruel degrades
   gracefully when they are absent (voice and embeddings disable; keyword search still works).
-- Grant `RECORD_AUDIO`, `READ_SMS`, and enable the Atlas accessibility service from system settings
+- Grant `RECORD_AUDIO`, `READ_SMS`, and enable the Zeruel accessibility service from system settings
   to exercise voice, memory, and app-driving respectively.
 
 ## Architecture

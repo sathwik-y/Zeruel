@@ -1,4 +1,4 @@
-import dev.sathwik.atlas.convention.libs
+import dev.sathwiky.zeruel.convention.libs
 import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project

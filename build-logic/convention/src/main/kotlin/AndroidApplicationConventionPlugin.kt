@@ -1,5 +1,5 @@
 import com.android.build.api.dsl.ApplicationExtension
-import dev.sathwik.atlas.convention.configureKotlinAndroid
+import dev.sathwiky.zeruel.convention.configureKotlinAndroid
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure

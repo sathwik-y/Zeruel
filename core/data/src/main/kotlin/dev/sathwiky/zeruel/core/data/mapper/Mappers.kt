@@ -1,0 +1,21 @@
+package dev.sathwiky.zeruel.core.data.mapper
+
+import dev.sathwiky.zeruel.core.common.ZeruelJson
+import dev.sathwiky.zeruel.core.data.entity.AuditChainEntity
+import dev.sathwiky.zeruel.core.model.LedgerEntry
+import kotlinx.serialization.encodeToString
+
+/** Serialise a domain ledger entry into its audit-chain row. */
+fun LedgerEntry.toAuditEntity(linkedInteractionId: String?, createdAt: Long): AuditChainEntity =
+    AuditChainEntity(
+        id = id,
+        linkedInteractionId = linkedInteractionId,
+        prevHash = prevHash,
+        entryHash = entryHash,
+        entryData = ZeruelJson.encodeToString(this),
+        createdAt = createdAt,
+    )
+
+/** Reconstruct the domain entry from its stored JSON. */
+fun AuditChainEntity.toLedgerEntry(): LedgerEntry =
+    ZeruelJson.decodeFromString(LedgerEntry.serializer(), entryData)

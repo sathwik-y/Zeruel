@@ -1,9 +1,9 @@
 plugins {
-    alias(libs.plugins.atlas.android.library)
-    alias(libs.plugins.atlas.hilt)
+    alias(libs.plugins.zeruel.android.library)
+    alias(libs.plugins.zeruel.hilt)
     alias(libs.plugins.kotlin.serialization)
 }
-android { namespace = "dev.sathwik.atlas.feature.learner" }
+android { namespace = "dev.sathwiky.zeruel.feature.learner" }
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:common"))
