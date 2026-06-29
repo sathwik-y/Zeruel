@@ -52,8 +52,8 @@ Each is mostly **integration, not invention**. Do them TDD where there's logic; 
 - **Tweak the landing page** (`landing/index.html`/`styles.css`/`app.js`) — Sathwik wants changes; **ask what** (it's a feature/experience decision). Current design: "device-at-night" deep blue-slate + warm amber, Space Grotesk + IBM Plex, signature = animated hash-chain ledger.
 
 ## 7. Owner items (not code — Sathwik / accounts)
-- **Git author is `sathwik-ezora` on every commit** — his Ezora work identity, **not his final identity**. He said "fix later." Offer to re-author the branch once he gives a name/email (repo-local `git config`, or filter-branch for history).
-- **CI / APK delivery deferred** (`gh` not authenticated). `.github/workflows/ci.yml` exists.
+- **Git author:** every commit is authored `sathwik-y <sathwik.yellapragada@gmail.com>`. No AI/Claude signature in any commit message.
+- **CI / APK delivery:** `.github/workflows/ci.yml` runs tests + lint + `assembleDebug` on every push and uploads the debug APK; pushing a `vX.Y.Z` tag publishes a GitHub Release with the sideload APK.
 
 ## 8. First actions
 1. Read §0 docs + the memories (esp. `atlas-finish-tasks`).
