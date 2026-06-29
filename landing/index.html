@@ -21,7 +21,7 @@
       <a href="#pipeline">Pipeline</a>
       <a href="#ladder">Action ladder</a>
       <a href="#ledger">Trust ledger</a>
-      <a href="#stack">Stack</a>
+      <a href="#install">Install</a>
     </nav>
     <span class="pill" data-pill>on-device</span>
   </header>
@@ -30,19 +30,19 @@
     <section class="hero" id="top">
       <div class="hero__copy reveal">
         <p class="eyebrow">On-device &middot; Zero cloud &middot; Zero account</p>
-        <h1 class="hero__title">The assistant that lives on your phone&nbsp;&mdash; and nowhere&nbsp;else.</h1>
+        <h1 class="hero__title">It drives your apps. It never phones&nbsp;home.</h1>
         <p class="hero__sub">
-          Zeruel runs the wake word, the speech-to-text, the reasoning, and every app action
-          directly on the device. Nothing is sent to a server. There is no account to create,
-          and no telemetry to opt out of.
+          Zeruel listens, reasons, and taps through your real apps &mdash; WhatsApp, your inbox, your
+          rides &mdash; with the wake word, the speech-to-text, and the model all running on the phone.
+          No server, no account, no telemetry. Every action is hash-chained so you can prove what it did.
         </p>
         <div class="hero__cta">
-          <a class="btn btn--primary" href="#ledger">See how it stays honest</a>
-          <a class="btn btn--ghost" href="#stack">Read the architecture</a>
+          <a class="btn btn--primary" href="#install">Install on your phone</a>
+          <a class="btn btn--ghost" href="#ledger">See the trust ledger</a>
         </div>
         <dl class="hero__stats">
           <div><dt>Cloud calls</dt><dd>0</dd></div>
-          <div><dt>On-device tests</dt><dd>102</dd></div>
+          <div><dt>On-device tests</dt><dd>144</dd></div>
           <div><dt>Accounts required</dt><dd>none</dd></div>
         </dl>
       </div>
@@ -171,7 +171,7 @@
         <p class="section__lead">
           Native Kotlin and Jetpack Compose, a Gradle multi-module graph with convention plugins,
           Hilt, and Room. Every device-only capability sits behind an interface with a fake, so the
-          logic is unit-tested on the JVM — 102 tests and counting.
+          logic is unit-tested on the JVM — 144 tests and counting.
         </p>
       </div>
       <ul class="stack-list reveal">
@@ -183,12 +183,49 @@
         <li><span>UI</span>Jetpack Compose · Material 3</li>
       </ul>
     </section>
+    <section class="section section--alt" id="install" aria-labelledby="install-h">
+      <div class="install-grid">
+        <div class="section__head section__head--left reveal">
+          <p class="kicker">Get it running</p>
+          <h2 id="install-h">Sideload in about five minutes</h2>
+          <p class="section__lead">
+            No Play Store, no account — broad-accessibility apps are sideload-only by design. Build the
+            APK from source, then walk through the one-time grants. Tuned for the Galaxy&nbsp;S23.
+          </p>
+          <div class="hero__cta">
+            <!-- TODO(sathwik): point these at the published GitHub repo / release -->
+            <a class="btn btn--primary" href="https://github.com/sathwik-ezora/zeruel">Build from source</a>
+            <a class="btn btn--ghost" href="#ledger">Why sideload-only</a>
+          </div>
+        </div>
+
+        <ol class="setup reveal" aria-label="Setup steps">
+          <li class="setup__step"><span class="setup__no">1</span><div><h3>Install the APK</h3><p>Sideload the debug build and open Zeruel.</p></div></li>
+          <li class="setup__step"><span class="setup__no">2</span><div><h3>Enable accessibility</h3><p>Settings &rarr; Services &amp; access &rarr; enable the Zeruel accessibility service.</p></div></li>
+          <li class="setup__step"><span class="setup__no">3</span><div><h3>Grant mic &amp; SMS</h3><p>Zeruel asks on first launch. Both stay on the device.</p></div></li>
+          <li class="setup__step"><span class="setup__no">4</span><div><h3>Import the models</h3><p>Settings &rarr; Models &rarr; import the Vosk (voice) and MiniLM (memory) zips.</p></div></li>
+          <li class="setup__step"><span class="setup__no">5</span><div><h3>Talk or type</h3><p>&ldquo;message Amma on WhatsApp&hellip;&rdquo;, confirm, and watch the ledger.</p></div></li>
+        </ol>
+      </div>
+
+      <figure class="demo reveal">
+        <div class="demo__frame">
+          <span class="demo__play" aria-hidden="true"></span>
+          <div class="demo__text">
+            <p class="demo__label">90-second on-device demo</p>
+            <p class="demo__sub">airplane mode &middot; no SIM &middot; zero network</p>
+          </div>
+        </div>
+        <figcaption>Voice &rarr; WhatsApp &rarr; trust ledger, then Claude Code drives the phone over your LAN.</figcaption>
+      </figure>
+    </section>
   </main>
 
   <footer class="site-footer">
     <div class="site-footer__brand"><span class="wordmark__mark" aria-hidden="true"></span> zeruel</div>
     <p>Sideload-only &middot; Apache-2.0 &middot; no telemetry &middot; no cloud. Optimised for the Galaxy&nbsp;S23.</p>
     <p class="site-footer__fine">Zeruel uses Android's Accessibility Service to drive apps that expose no API. Everything it does is recorded in the on-device trust ledger.</p>
+    <p class="site-footer__fine">zeruel.sathwiky.dev</p>
   </footer>
 
   <script src="app.js" defer></script>

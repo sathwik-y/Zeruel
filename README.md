@@ -21,8 +21,11 @@ There's a landing page that tells the whole story in [`landing/index.html`](land
 
 ## Status
 
-Phases 0–8 are built and merged; the companion app is usable end-to-end on-device. **102 JVM unit
-tests** pass and `./gradlew test assembleDebug` is green (debug APK ≈ 99 MB, arm64-v8a).
+Phases 0–10 are built and merged; the assistant runs **end-to-end on-device** — type or talk, it
+plans, gates the action on the trust ladder, drives the app, and records the result. **144 JVM unit
+tests** pass and `./gradlew test assembleDebug` is green (debug APK ≈ 99 MB, arm64-v8a). On-device
+paths (AICore, mic/Vosk, ONNX, accessibility, MCP-over-LAN) are compile-verified here and proven on
+the Galaxy S23.
 
 | Phase | What landed |
 |------:|-------------|
@@ -36,6 +39,7 @@ tests** pass and `./gradlew test assembleDebug` is green (debug APK ≈ 99 MB, a
 | 7 | **Companion UI** — 5 Compose screens + the end-to-end orchestrator (text/voice → plan → act → ledger) |
 | 8 | **Advanced** — learner (3 loops), macro recorder, on-device marketplace, 3-tier action ladder |
 | 9 | Landing page, this README, demo script |
+| 10 | **Wire-up** — voice→assistant→speech bridge, tap-to-talk, **trust-ladder enforcement** + confirm flow, MCP foreground service, de-stubbed `execute_skill`/`read_screen`, model-import UX, skills/trust + learner Settings |
 
 - Design & decisions: [`docs/superpowers/specs/`](docs/superpowers/specs/)
 - Phase plans: [`docs/superpowers/plans/`](docs/superpowers/plans/)
@@ -43,13 +47,34 @@ tests** pass and `./gradlew test assembleDebug` is green (debug APK ≈ 99 MB, a
 
 ## Build & run
 
-- **From source:** open in Android Studio (Koala or newer) and Run, or `./gradlew assembleDebug`.
-- Minimum Android 14 (API 34). Optimised for Galaxy S23 / Snapdragon 8 Gen 2.
-- **On-device models are provisioned separately** (kept out of the repo): the Vosk model in
-  `filesDir/vosk-model`, and the MiniLM ONNX model + vocab in `filesDir/minilm/`. Zeruel degrades
-  gracefully when they are absent (voice and embeddings disable; keyword search still works).
-- Grant `RECORD_AUDIO`, `READ_SMS`, and enable the Zeruel accessibility service from system settings
-  to exercise voice, memory, and app-driving respectively.
+- **From source:** open in Android Studio (Koala or newer) and Run, or `./gradlew assembleDebug`
+  and sideload `app/build/outputs/apk/debug/app-debug.apk`. Minimum Android 14 (API 34); tuned for
+  the Galaxy S23 (arm64-v8a only).
+
+### First-run setup (about five minutes)
+
+1. **Install & open** the APK.
+2. **Grant permissions** — Zeruel requests microphone, SMS, and notifications on first launch (all
+   on-device).
+3. **Enable accessibility** — Settings tab → *Services & access* → *Enable accessibility service*.
+4. **Import the models** — Settings tab → *Models*:
+   - **Voice (Vosk):** download a small English Vosk model (e.g. `vosk-model-small-en-us-0.15`) as a
+     `.zip` and import it. Zeruel unpacks it into `filesDir/vosk-model`.
+   - **Memory (MiniLM):** zip a MiniLM-L6-v2 `model.onnx` + `vocab.txt` together and import it into
+     `filesDir/minilm`. *(Optional — keyword search over SMS works without it.)*
+   Nothing is downloaded by the app; you pick the zips from the system file picker.
+5. **Try it:**
+   - **Type** in the Chat tab: *"message Amma on WhatsApp that I'm running late."* Because the skill
+     starts at **ASK_EVERY_TIME**, Zeruel shows *"About to: whatsapp.send_message — confirm"*; tap
+     **Confirm & run**. Raise its trust in *Settings → Skills & trust* to skip the prompt.
+   - **Tap the mic** in Chat for one-shot voice (no wake word needed), or start *Voice listening* in
+     Settings to use **"Hey Zeruel."**
+   - **Search memory** in the Memory tab; **verify the ledger** in the Activity tab.
+   - **MCP:** start the *MCP server* toggle in Settings, register a client to get a one-time API key,
+     then call it from Claude Code on the same LAN.
+
+Zeruel degrades gracefully when a model or permission is absent — the affected capability simply
+disables; nothing phones home.
 
 ## Architecture
 
