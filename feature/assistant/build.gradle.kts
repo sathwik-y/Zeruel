@@ -12,6 +12,7 @@ dependencies {
     implementation(project(":feature:reasoning"))
     implementation(project(":feature:actions"))
     implementation(project(":feature:memory"))
+    implementation(project(":feature:learner"))
     implementation(libs.androidx.navigation.compose)
     implementation(libs.hilt.navigation.compose)
     implementation(libs.androidx.activity.compose)

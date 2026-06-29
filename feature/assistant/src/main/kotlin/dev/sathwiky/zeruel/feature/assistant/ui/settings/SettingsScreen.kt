@@ -44,6 +44,8 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     val status by viewModel.status.collectAsStateWithLifecycle()
     val voiceRunning by viewModel.voiceRunning.collectAsStateWithLifecycle()
     val mcpRunning by viewModel.mcpRunning.collectAsStateWithLifecycle()
+    val skillList by viewModel.skillList.collectAsStateWithLifecycle()
+    val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var clientName by remember { mutableStateOf("") }
 
@@ -158,6 +160,66 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
         )
         Spacer(Modifier.height(8.dp))
         OutlinedButton(onClick = { viewModel.forget(MemorySource.SMS) }) { Text("Forget all SMS") }
+
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(16.dp))
+
+        Text("Skills & trust", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Every skill starts at ASK_EVERY_TIME. Raise its trust to let it run without confirming " +
+                "(AUTO_REMOTE is required for MCP).",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        if (skillList.isEmpty()) {
+            Text("No skills registered yet.", style = MaterialTheme.typography.bodyMedium)
+        }
+        skillList.forEach { skill ->
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column {
+                    Text(skill.displayName, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        skill.trustLevel.name,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                OutlinedButton(onClick = { viewModel.cycleTrust(skill) }) { Text("Change") }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(16.dp))
+
+        Text("Improve", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Zeruel mines its own trust ledger for ways to improve (trust promotions, intent patterns).",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = { viewModel.analyzeActivity() }) { Text("Analyze my activity") }
+        suggestions.forEach { suggestion ->
+            Spacer(Modifier.height(8.dp))
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(suggestion.suggestionType.name, style = MaterialTheme.typography.labelLarge)
+                    Text(suggestion.rationale, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { viewModel.acceptSuggestion(suggestion.id) }) { Text("Accept") }
+                        OutlinedButton(onClick = { viewModel.dismissSuggestion(suggestion.id) }) { Text("Dismiss") }
+                    }
+                }
+            }
+        }
 
         Spacer(Modifier.height(16.dp))
         HorizontalDivider()

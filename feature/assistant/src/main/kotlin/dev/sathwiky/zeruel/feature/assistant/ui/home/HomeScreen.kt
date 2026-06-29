@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
     val activityCount by viewModel.activityCount.collectAsStateWithLifecycle()
+    val status by viewModel.status.collectAsStateWithLifecycle()
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -44,6 +45,26 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
                     "in the tamper-evident trust ledger",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(20.dp)) {
+                Text("Setup", style = MaterialTheme.typography.labelLarge)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Voice model: " + if (status.voiceModel) "✓ ready" else "import in Settings",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    "Memory model: " + if (status.memoryModel) "✓ ready" else "keyword search only",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    "Indexed memory items: ${status.memoryItems}",
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
         }
