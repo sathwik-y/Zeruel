@@ -16,9 +16,12 @@ class ConversationViewModelTest {
     @Before fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
 
+    private fun vm(engine: AssistantEngine, transcript: String = "") =
+        ConversationViewModel(engine, FakeSpeechInput(transcript))
+
     @Test fun `send appends the user line then the assistant reply`() = runTest {
         val engine = FakeAssistantEngine(AssistantReply("Done.", Outcome.COMPLETED, "heuristic"))
-        val vm = ConversationViewModel(engine)
+        val vm = vm(engine)
         vm.send("order dosa")
         testScheduler.advanceUntilIdle()
         val msgs = vm.state.value.messages
@@ -32,10 +35,20 @@ class ConversationViewModelTest {
     }
 
     @Test fun `blank input is ignored`() = runTest {
-        val vm = ConversationViewModel(FakeAssistantEngine(AssistantReply("x", Outcome.COMPLETED)))
+        val vm = vm(FakeAssistantEngine(AssistantReply("x", Outcome.COMPLETED)))
         vm.send("   ")
         testScheduler.advanceUntilIdle()
         assertThat(vm.state.value.messages).isEmpty()
+    }
+
+    @Test fun `listen transcribes then sends as a normal request`() = runTest {
+        val engine = FakeAssistantEngine(AssistantReply("Done.", Outcome.COMPLETED))
+        val vm = ConversationViewModel(engine, FakeSpeechInput("order dosa"))
+        vm.listen()
+        testScheduler.advanceUntilIdle()
+        assertThat(vm.state.value.messages.map { it.text }).containsExactly("order dosa", "Done.").inOrder()
+        assertThat(vm.state.value.isListening).isFalse()
+        assertThat(engine.lastInput).isEqualTo("order dosa")
     }
 
     @Test fun `gated action prompts then runs on confirm`() = runTest {
@@ -43,7 +56,7 @@ class ConversationViewModelTest {
             firstReply = AssistantReply("About to: whatsapp.send_message. Confirm to run.", Outcome.REQUIRES_MANUAL),
             confirmedReply = AssistantReply("Done.", Outcome.COMPLETED),
         )
-        val vm = ConversationViewModel(engine)
+        val vm = vm(engine)
         vm.send("message Amma on whatsapp")
         testScheduler.advanceUntilIdle()
         assertThat(vm.state.value.awaitingConfirmation).isTrue()
@@ -60,7 +73,7 @@ class ConversationViewModelTest {
         val engine = FakeAssistantEngine(
             AssistantReply("About to: whatsapp.send_message. Confirm to run.", Outcome.REQUIRES_MANUAL),
         )
-        val vm = ConversationViewModel(engine)
+        val vm = vm(engine)
         vm.send("message Amma on whatsapp")
         testScheduler.advanceUntilIdle()
         vm.cancelPending()

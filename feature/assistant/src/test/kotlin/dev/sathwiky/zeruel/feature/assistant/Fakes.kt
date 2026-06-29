@@ -75,6 +75,12 @@ class FakeTrustSource(private val level: TrustLevel) : SkillTrustSource {
     override suspend fun trustLevel(skill: String): TrustLevel = level
 }
 
+/** Speech input that returns a canned transcript. */
+class FakeSpeechInput(private val text: String, private val available: Boolean = true) : SpeechInput {
+    override suspend fun listenOnce(): String = text
+    override suspend fun isAvailable(): Boolean = available
+}
+
 /**
  * Records inputs and returns [firstReply], switching to [confirmedReply] once handled with
  * confirmed=true (so confirm-flow tests can simulate a gated-then-approved action).
