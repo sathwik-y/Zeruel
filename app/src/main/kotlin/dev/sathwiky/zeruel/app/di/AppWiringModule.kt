@@ -5,6 +5,8 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.sathwiky.zeruel.app.trust.AppSkillTrustSource
+import dev.sathwiky.zeruel.app.voice.AndroidSpeaker
+import dev.sathwiky.zeruel.app.voice.Speaker
 import dev.sathwiky.zeruel.core.model.trust.SkillTrustSource
 import javax.inject.Singleton
 
@@ -16,4 +18,8 @@ abstract class AppWiringModule {
     @Binds
     @Singleton
     abstract fun skillTrustSource(impl: AppSkillTrustSource): SkillTrustSource
+
+    @Binds
+    @Singleton
+    abstract fun speaker(impl: AndroidSpeaker): Speaker
 }
