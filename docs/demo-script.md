@@ -1,9 +1,9 @@
 # Zeruel — 90-second demo script
 
 A tight, on-device walkthrough for a Galaxy S23. Everything below runs with Wi-Fi and mobile data
-**off** — the point is that nothing leaves the phone. Before you start: import the Vosk + MiniLM
-models from **Settings → Models**, accept the mic/SMS/notification prompts, and enable the Zeruel
-accessibility service in **Settings → Services & access**.
+**off** — the point is that nothing leaves the phone. The voice + memory models are **bundled in the
+APK** (nothing to import). Before you start: accept the mic/SMS/notification prompts and enable the
+Zeruel accessibility service in **Settings → Services & access**.
 
 ## 0:00 — Frame it (10s)
 > "This is Zeruel. It's an Android assistant that runs entirely on the phone — the wake word, the

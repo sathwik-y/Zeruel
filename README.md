@@ -23,7 +23,8 @@ There's a landing page that tells the whole story in [`landing/index.html`](land
 
 Phases 0–10 are built and merged; the assistant runs **end-to-end on-device** — type or talk, it
 plans, gates the action on the trust ladder, drives the app, and records the result. **144 JVM unit
-tests** pass and `./gradlew test assembleDebug` is green (debug APK ≈ 99 MB, arm64-v8a). On-device
+tests** pass and `./gradlew test assembleDebug` is green (self-contained debug APK ≈ 154 MB,
+arm64-v8a — the voice + memory models are bundled in). On-device
 paths (AICore, mic/Vosk, ONNX, accessibility, MCP-over-LAN) are compile-verified here and proven on
 the Galaxy S23.
 
@@ -57,12 +58,9 @@ the Galaxy S23.
 2. **Grant permissions** — Zeruel requests microphone, SMS, and notifications on first launch (all
    on-device).
 3. **Enable accessibility** — Settings tab → *Services & access* → *Enable accessibility service*.
-4. **Import the models** — Settings tab → *Models*:
-   - **Voice (Vosk):** download a small English Vosk model (e.g. `vosk-model-small-en-us-0.15`) as a
-     `.zip` and import it. Zeruel unpacks it into `filesDir/vosk-model`.
-   - **Memory (MiniLM):** zip a MiniLM-L6-v2 `model.onnx` + `vocab.txt` together and import it into
-     `filesDir/minilm`. *(Optional — keyword search over SMS works without it.)*
-   Nothing is downloaded by the app; you pick the zips from the system file picker.
+4. **Models are bundled** — the Vosk (voice, ~40 MB) and MiniLM (semantic memory, ~15 MB) models
+   ship *inside* the APK and unpack themselves on first launch. Nothing to download or import.
+   *(Settings → Models still lets you re-import a different model if you ever want to.)*
 5. **Try it:**
    - **Type** in the Chat tab: *"message Amma on WhatsApp that I'm running late."* Because the skill
      starts at **ASK_EVERY_TIME**, Zeruel shows *"About to: whatsapp.send_message — confirm"*; tap

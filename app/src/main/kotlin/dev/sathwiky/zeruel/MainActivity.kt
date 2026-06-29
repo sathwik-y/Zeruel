@@ -8,16 +8,26 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import dev.sathwiky.zeruel.app.provision.BundledModelInstaller
 import dev.sathwiky.zeruel.core.designsystem.theme.ZeruelTheme
 import dev.sathwiky.zeruel.feature.assistant.ui.ZeruelApp
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    // Results are ignored: every feature degrades gracefully if its permission is denied.
+    @Inject lateinit var modelInstaller: BundledModelInstaller
+
+    // Index SMS as soon as access is granted; other denials just degrade the matching feature.
     private val permissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+            if (result[Manifest.permission.READ_SMS] == true) {
+                lifecycleScope.launch { modelInstaller.maybeIndexMemory() }
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

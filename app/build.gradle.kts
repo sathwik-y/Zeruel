@@ -5,6 +5,10 @@ plugins {
 }
 android {
     namespace = "dev.sathwiky.zeruel"
+    // Bundled model zips are already compressed — store them as-is.
+    androidResources {
+        noCompress += "zip"
+    }
     defaultConfig {
         applicationId = "dev.sathwiky.zeruel"
         versionCode = 1

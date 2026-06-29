@@ -2,6 +2,7 @@ package dev.sathwiky.zeruel
 
 import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
+import dev.sathwiky.zeruel.app.provision.BundledModelInstaller
 import dev.sathwiky.zeruel.app.startup.SkillSeeder
 import dev.sathwiky.zeruel.app.voice.VoiceAssistantBridge
 import kotlinx.coroutines.CoroutineScope
@@ -14,6 +15,7 @@ class ZeruelApplication : Application() {
     @Inject lateinit var appScope: CoroutineScope
     @Inject lateinit var voiceBridge: VoiceAssistantBridge
     @Inject lateinit var skillSeeder: SkillSeeder
+    @Inject lateinit var modelInstaller: BundledModelInstaller
 
     override fun onCreate() {
         super.onCreate()
@@ -22,5 +24,10 @@ class ZeruelApplication : Application() {
         appScope.launch { voiceBridge.run() }
         // Register the built-in skills so they appear in Settings with a trust level.
         appScope.launch { skillSeeder.seed() }
+        // Unpack the bundled voice + memory models on first launch (no manual import), then index.
+        appScope.launch {
+            modelInstaller.installModels()
+            modelInstaller.maybeIndexMemory()
+        }
     }
 }

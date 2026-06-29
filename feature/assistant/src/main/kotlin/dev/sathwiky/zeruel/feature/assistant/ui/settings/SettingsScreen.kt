@@ -61,8 +61,8 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     ) {
         Text("Models", style = MaterialTheme.typography.titleLarge)
         Text(
-            "Import the on-device models to enable voice and semantic memory. Nothing is downloaded — " +
-                "pick the model zips you placed on the phone.",
+            "The voice and memory models are bundled in the app and install themselves on first launch — " +
+                "nothing to download. Re-import below only if you want to replace them.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
