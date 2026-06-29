@@ -1,10 +1,13 @@
 package dev.sathwiky.zeruel.feature.assistant.ui.settings
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.sathwiky.zeruel.core.data.repo.McpClientRepository
 import dev.sathwiky.zeruel.core.model.MemorySource
+import dev.sathwiky.zeruel.feature.assistant.ModelProvisioning
+import dev.sathwiky.zeruel.feature.assistant.ServiceController
 import dev.sathwiky.zeruel.feature.memory.store.MemoryStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -14,11 +17,16 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Settings: register MCP clients (one-time key reveal) and forget memory by source. */
+/** Status of the two on-device models. */
+data class ModelStatus(val voiceInstalled: Boolean = false, val memoryInstalled: Boolean = false)
+
+/** Settings: register MCP clients, forget memory, and import the on-device models. */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val clients: McpClientRepository,
     private val store: MemoryStore,
+    private val provisioning: ModelProvisioning,
+    private val services: ServiceController,
 ) : ViewModel() {
 
     val clientNames: StateFlow<List<String>> = clients.stream()
@@ -26,6 +34,30 @@ class SettingsViewModel @Inject constructor(
 
     private val _lastKey = MutableStateFlow<String?>(null)
     val lastKey: StateFlow<String?> = _lastKey.asStateFlow()
+
+    private val _models = MutableStateFlow(ModelStatus())
+    val models: StateFlow<ModelStatus> = _models.asStateFlow()
+
+    private val _status = MutableStateFlow<String?>(null)
+    val status: StateFlow<String?> = _status.asStateFlow()
+
+    private val _voiceRunning = MutableStateFlow(false)
+    val voiceRunning: StateFlow<Boolean> = _voiceRunning.asStateFlow()
+
+    private val _mcpRunning = MutableStateFlow(false)
+    val mcpRunning: StateFlow<Boolean> = _mcpRunning.asStateFlow()
+
+    init { refreshModels() }
+
+    fun setVoiceRunning(on: Boolean) {
+        if (on) services.startVoice() else services.stopVoice()
+        _voiceRunning.value = on
+    }
+
+    fun setMcpRunning(on: Boolean) {
+        if (on) services.startMcp() else services.stopMcp()
+        _mcpRunning.value = on
+    }
 
     fun registerClient(name: String) {
         val trimmed = name.trim().ifEmpty { "client" }
@@ -36,5 +68,34 @@ class SettingsViewModel @Inject constructor(
 
     fun forget(source: MemorySource) {
         viewModelScope.launch { store.forget(source) }
+    }
+
+    fun refreshModels() {
+        _models.value = ModelStatus(provisioning.voiceInstalled(), provisioning.memoryInstalled())
+    }
+
+    fun importVoiceModel(uri: Uri) = viewModelScope.launch {
+        _status.value = "Importing voice model…"
+        val ok = provisioning.importVoice(uri)
+        refreshModels()
+        _status.value = if (ok) "Voice model imported." else "Voice import failed — check the zip."
+    }
+
+    fun importMemoryModel(uri: Uri) = viewModelScope.launch {
+        _status.value = "Importing memory model…"
+        val ok = provisioning.importMemory(uri)
+        refreshModels()
+        _status.value = if (ok) {
+            val n = provisioning.reindexMemory()
+            "Memory model imported. Re-indexed $n items."
+        } else {
+            "Memory import failed — check the zip."
+        }
+    }
+
+    fun reindexMemory() = viewModelScope.launch {
+        _status.value = "Re-indexing memory…"
+        val n = provisioning.reindexMemory()
+        _status.value = "Re-indexed $n items."
     }
 }

@@ -45,7 +45,8 @@ object McpModule {
     )
 
     @Provides @Singleton
-    fun dispatcher(tools: List<McpTool>, audit: McpAuditPort) = McpDispatcher(tools, audit)
+    fun dispatcher(tools: List<@JvmSuppressWildcards McpTool>, audit: McpAuditPort) =
+        McpDispatcher(tools, audit)
 
     @Provides @Singleton
     fun server(dispatcher: McpDispatcher, authenticator: ApiKeyAuthenticator) =

@@ -5,10 +5,14 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.sathwiky.zeruel.app.trust.AppSkillTrustSource
+import dev.sathwiky.zeruel.app.provision.AppModelProvisioning
+import dev.sathwiky.zeruel.app.service.AppServiceController
 import dev.sathwiky.zeruel.app.voice.AndroidSpeaker
 import dev.sathwiky.zeruel.app.voice.AppSpeechInput
 import dev.sathwiky.zeruel.app.voice.Speaker
 import dev.sathwiky.zeruel.core.model.trust.SkillTrustSource
+import dev.sathwiky.zeruel.feature.assistant.ModelProvisioning
+import dev.sathwiky.zeruel.feature.assistant.ServiceController
 import dev.sathwiky.zeruel.feature.assistant.SpeechInput
 import javax.inject.Singleton
 
@@ -28,4 +32,12 @@ abstract class AppWiringModule {
     @Binds
     @Singleton
     abstract fun speechInput(impl: AppSpeechInput): SpeechInput
+
+    @Binds
+    @Singleton
+    abstract fun modelProvisioning(impl: AppModelProvisioning): ModelProvisioning
+
+    @Binds
+    @Singleton
+    abstract fun serviceController(impl: AppServiceController): ServiceController
 }

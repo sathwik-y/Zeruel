@@ -1,6 +1,12 @@
 package dev.sathwiky.zeruel.feature.assistant.ui.settings
 
+import android.content.Intent
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,13 +20,16 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -31,11 +40,73 @@ import dev.sathwiky.zeruel.core.model.MemorySource
 fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     val clientNames by viewModel.clientNames.collectAsStateWithLifecycle()
     val lastKey by viewModel.lastKey.collectAsStateWithLifecycle()
+    val models by viewModel.models.collectAsStateWithLifecycle()
+    val status by viewModel.status.collectAsStateWithLifecycle()
+    val voiceRunning by viewModel.voiceRunning.collectAsStateWithLifecycle()
+    val mcpRunning by viewModel.mcpRunning.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var clientName by remember { mutableStateOf("") }
+
+    val voicePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { viewModel.importVoiceModel(it) }
+    }
+    val memoryPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { viewModel.importMemoryModel(it) }
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
     ) {
+        Text("Models", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Import the on-device models to enable voice and semantic memory. Nothing is downloaded — " +
+                "pick the model zips you placed on the phone.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Voice (Vosk): " + if (models.voiceInstalled) "✓ installed" else "not installed",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        OutlinedButton(onClick = { voicePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }) {
+            Text("Import voice model (.zip)")
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "Memory (MiniLM): " + if (models.memoryInstalled) "✓ installed" else "not installed (keyword search still works)",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        OutlinedButton(onClick = { memoryPicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }) {
+            Text("Import memory model (.zip)")
+        }
+        Spacer(Modifier.height(4.dp))
+        OutlinedButton(onClick = { viewModel.reindexMemory() }) { Text("Re-index my SMS") }
+        status?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        }
+
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(16.dp))
+
+        Text("Services & access", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(8.dp))
+        ServiceToggle("Voice listening (Hey Zeruel)", voiceRunning) { viewModel.setVoiceRunning(it) }
+        ServiceToggle("MCP server (LAN :8765)", mcpRunning) { viewModel.setMcpRunning(it) }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) {
+            Text("Enable accessibility service")
+        }
+        OutlinedButton(onClick = {
+            runCatching { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+        }) { Text("Battery optimization settings") }
+
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(16.dp))
+
         Text("MCP server", style = MaterialTheme.typography.titleLarge)
         Text(
             "Register a client to let Claude Code drive Zeruel over your LAN. The key is shown once.",
@@ -99,5 +170,17 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun ServiceToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
