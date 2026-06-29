@@ -1,5 +1,7 @@
 package dev.sathwiky.zeruel.feature.assistant.ui.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,11 +33,54 @@ import dev.sathwiky.zeruel.core.model.MemorySource
 fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     val clientNames by viewModel.clientNames.collectAsStateWithLifecycle()
     val lastKey by viewModel.lastKey.collectAsStateWithLifecycle()
+    val models by viewModel.models.collectAsStateWithLifecycle()
+    val status by viewModel.status.collectAsStateWithLifecycle()
     var clientName by remember { mutableStateOf("") }
+
+    val voicePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { viewModel.importVoiceModel(it) }
+    }
+    val memoryPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { viewModel.importMemoryModel(it) }
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
     ) {
+        Text("Models", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Import the on-device models to enable voice and semantic memory. Nothing is downloaded — " +
+                "pick the model zips you placed on the phone.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Voice (Vosk): " + if (models.voiceInstalled) "✓ installed" else "not installed",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        OutlinedButton(onClick = { voicePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }) {
+            Text("Import voice model (.zip)")
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "Memory (MiniLM): " + if (models.memoryInstalled) "✓ installed" else "not installed (keyword search still works)",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        OutlinedButton(onClick = { memoryPicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }) {
+            Text("Import memory model (.zip)")
+        }
+        Spacer(Modifier.height(4.dp))
+        OutlinedButton(onClick = { viewModel.reindexMemory() }) { Text("Re-index my SMS") }
+        status?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        }
+
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(16.dp))
+
         Text("MCP server", style = MaterialTheme.typography.titleLarge)
         Text(
             "Register a client to let Claude Code drive Zeruel over your LAN. The key is shown once.",

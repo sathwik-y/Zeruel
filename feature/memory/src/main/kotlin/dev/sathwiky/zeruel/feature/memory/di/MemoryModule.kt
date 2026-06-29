@@ -43,7 +43,7 @@ object MemoryModule {
 
     @Provides @Singleton
     fun indexer(
-        readers: List<MemorySourceReader>,
+        readers: List<@JvmSuppressWildcards MemorySourceReader>,
         embedder: Embedder,
         store: MemoryStore,
         policy: RetentionPolicy,
