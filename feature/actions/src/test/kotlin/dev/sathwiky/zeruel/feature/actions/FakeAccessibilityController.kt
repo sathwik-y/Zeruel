@@ -72,4 +72,9 @@ class FakeAccessibilityController(
     override suspend fun currentPackage(): String? = currentPkg
 
     override suspend fun isSecureSurface(): Boolean = secure
+
+    override suspend fun snapshotText(): String {
+        calls.add("snapshotText")
+        return "[fake-screen]\nHome\nSettings"
+    }
 }

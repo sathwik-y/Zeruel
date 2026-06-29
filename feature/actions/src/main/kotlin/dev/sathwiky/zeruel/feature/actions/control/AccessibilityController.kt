@@ -15,4 +15,7 @@ interface AccessibilityController {
     suspend fun tap(x: Int, y: Int): Boolean
     suspend fun currentPackage(): String?
     suspend fun isSecureSurface(): Boolean
+
+    /** A newline-joined textual snapshot of the visible screen (text + content descriptions). */
+    suspend fun snapshotText(): String
 }

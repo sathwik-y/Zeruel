@@ -1,10 +1,17 @@
 package dev.sathwiky.zeruel.app.mcp
 
 import dev.sathwiky.zeruel.core.data.repo.LedgerRepository
+import dev.sathwiky.zeruel.core.model.ActionResult
+import dev.sathwiky.zeruel.core.model.ActionStep
 import dev.sathwiky.zeruel.core.model.ExecutionStep
 import dev.sathwiky.zeruel.core.model.Outcome
 import dev.sathwiky.zeruel.core.model.Tier
 import dev.sathwiky.zeruel.core.model.TriggerType
+import dev.sathwiky.zeruel.core.model.trust.SkillTrustSource
+import dev.sathwiky.zeruel.core.model.trust.TrustDecision
+import dev.sathwiky.zeruel.core.model.trust.TrustGate
+import dev.sathwiky.zeruel.feature.actions.ladder.ActionLadder
+import dev.sathwiky.zeruel.feature.actions.service.ZeruelAccessibilityService
 import dev.sathwiky.zeruel.feature.memory.search.MemorySearchEngine
 import dev.sathwiky.zeruel.feature.memory.store.MemoryStore
 import dev.sathwiky.zeruel.feature.mcp.tool.ActivityPort
@@ -46,25 +53,56 @@ class ActivityAdapter @Inject constructor(
 }
 
 class ScreenReaderAdapter @Inject constructor() : ScreenReaderPort {
-    // Wired to AccessibilityController once a screen-snapshot API is exposed; safe default until then.
     override suspend fun readScreen(): String =
-        "Screen reading requires the Zeruel accessibility service to be active."
+        ZeruelAccessibilityService.instance?.snapshotText()
+            ?: "Screen reading requires the Zeruel accessibility service to be enabled in Settings."
+}
+
+/** Maps an action-ladder result onto an MCP execution summary + ledger fields. */
+private data class ExecOutcome(val api: String, val outcome: Outcome, val detail: String, val ledger: String)
+
+private fun ActionResult.toExecOutcome(): ExecOutcome = when (this) {
+    is ActionResult.Success -> ExecOutcome("completed", Outcome.COMPLETED, detail ?: "Done.", "SUCCESS")
+    is ActionResult.Degraded -> ExecOutcome("completed", Outcome.COMPLETED, note, "DEGRADED")
+    is ActionResult.Failure -> ExecOutcome("failed", Outcome.FAILED, error, "FAILED")
+    is ActionResult.RequiresManual -> ExecOutcome("requires_manual", Outcome.REQUIRES_MANUAL, reason, "REQUIRES_MANUAL")
 }
 
 class ExecuteSkillAdapter @Inject constructor(
+    private val actionLadder: ActionLadder,
+    private val trustSource: SkillTrustSource,
     private val ledger: LedgerRepository,
 ) : SkillExecutionPort {
     override suspend fun execute(skill: String, action: String, params: Map<String, String>): ExecutionSummary {
-        // The trust ladder gates real execution on-device; until wired, record intent and report manual.
+        // Remote (MCP) execution is only allowed when the skill is trusted to AUTO_REMOTE.
+        if (TrustGate.evaluate(trustSource.trustLevel(skill), TriggerType.MCP, confirmed = false)
+            != TrustDecision.ALLOW
+        ) {
+            ledger.append(
+                trigger = TriggerType.MCP,
+                triggerSource = "mcp",
+                intent = "$skill.$action",
+                steps = listOf(ExecutionStep(skill, action, Tier.ACCESSIBILITY, "DENIED (needs AUTO_REMOTE)", 0L)),
+                outcome = Outcome.REQUIRES_MANUAL,
+                interactionId = null,
+            )
+            return ExecutionSummary(
+                "requires_manual",
+                "Remote execution of $skill.$action needs trust level AUTO_REMOTE (set it in Settings).",
+            )
+        }
+
+        val result = actionLadder.execute(ActionStep(skill, action, params))
+        val mapped = result.toExecOutcome()
         ledger.append(
             trigger = TriggerType.MCP,
             triggerSource = "mcp",
             intent = "$skill.$action",
-            steps = listOf(ExecutionStep(skill, action, Tier.ACCESSIBILITY, "REQUIRES_MANUAL", 0L)),
-            outcome = Outcome.REQUIRES_MANUAL,
+            steps = listOf(ExecutionStep(skill, action, result.tier, mapped.ledger, result.durationMs)),
+            outcome = mapped.outcome,
             interactionId = null,
         )
-        return ExecutionSummary("requires_manual", "Queued $skill.$action — confirm on device (trust ladder).")
+        return ExecutionSummary(mapped.api, mapped.detail)
     }
 }
 
