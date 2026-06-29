@@ -19,6 +19,9 @@ The six jobs: **Listen · Reason · Plan · Execute · Remember · Expose.**
 There's a landing page that tells the whole story in [`landing/index.html`](landing/index.html), and a
 90-second walkthrough in [`docs/demo-script.md`](docs/demo-script.md).
 
+- **How to test & use it (end to end):** [`docs/TESTING.md`](docs/TESTING.md)
+- **Full technical reference (everything):** [`docs/TECHNICAL.md`](docs/TECHNICAL.md)
+
 ## Status
 
 Phases 0–10 are built and merged; the assistant runs **end-to-end on-device** — type or talk, it
