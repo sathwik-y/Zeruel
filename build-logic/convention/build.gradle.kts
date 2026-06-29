@@ -23,23 +23,23 @@ dependencies {
 gradlePlugin {
     plugins {
         register("androidApplication") {
-            id = "atlas.android.application"
+            id = "zeruel.android.application"
             implementationClass = "AndroidApplicationConventionPlugin"
         }
         register("androidLibrary") {
-            id = "atlas.android.library"
+            id = "zeruel.android.library"
             implementationClass = "AndroidLibraryConventionPlugin"
         }
         register("androidCompose") {
-            id = "atlas.android.compose"
+            id = "zeruel.android.compose"
             implementationClass = "AndroidComposeConventionPlugin"
         }
         register("kotlinLibrary") {
-            id = "atlas.kotlin.library"
+            id = "zeruel.kotlin.library"
             implementationClass = "KotlinLibraryConventionPlugin"
         }
         register("hilt") {
-            id = "atlas.hilt"
+            id = "zeruel.hilt"
             implementationClass = "HiltConventionPlugin"
         }
     }

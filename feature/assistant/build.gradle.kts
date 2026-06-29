@@ -1,9 +1,9 @@
 plugins {
-    alias(libs.plugins.atlas.android.library)
-    alias(libs.plugins.atlas.android.compose)
-    alias(libs.plugins.atlas.hilt)
+    alias(libs.plugins.zeruel.android.library)
+    alias(libs.plugins.zeruel.android.compose)
+    alias(libs.plugins.zeruel.hilt)
 }
-android { namespace = "dev.sathwik.atlas.feature.assistant" }
+android { namespace = "dev.sathwiky.zeruel.feature.assistant" }
 dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":core:model"))

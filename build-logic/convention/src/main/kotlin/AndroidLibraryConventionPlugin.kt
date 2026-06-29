@@ -1,6 +1,6 @@
 import com.android.build.gradle.LibraryExtension
-import dev.sathwik.atlas.convention.configureKotlinAndroid
-import dev.sathwik.atlas.convention.libs
+import dev.sathwiky.zeruel.convention.configureKotlinAndroid
+import dev.sathwiky.zeruel.convention.libs
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure

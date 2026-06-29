@@ -1,4 +1,4 @@
-// Atlas landing — progressive scroll reveals. No dependencies, no network.
+// Zeruel landing — progressive scroll reveals. No dependencies, no network.
 (function () {
   "use strict";
 

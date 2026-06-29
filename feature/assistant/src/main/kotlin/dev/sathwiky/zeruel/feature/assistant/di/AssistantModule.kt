@@ -1,0 +1,37 @@
+package dev.sathwiky.zeruel.feature.assistant.di
+
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import dev.sathwiky.zeruel.core.data.repo.LedgerRepository
+import dev.sathwiky.zeruel.feature.actions.driver.DriverRegistry
+import dev.sathwiky.zeruel.feature.actions.ladder.ActionLadder
+import dev.sathwiky.zeruel.feature.assistant.AssistantEngine
+import dev.sathwiky.zeruel.feature.assistant.orchestrator.ZeruelOrchestrator
+import dev.sathwiky.zeruel.feature.memory.search.MemorySearchEngine
+import dev.sathwiky.zeruel.feature.memory.store.MemoryStore
+import dev.sathwiky.zeruel.feature.reasoning.Planner
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object AssistantModule {
+
+    @Provides
+    @Singleton
+    fun orchestrator(
+        planner: Planner,
+        registry: DriverRegistry,
+        actionLadder: ActionLadder,
+        ledger: LedgerRepository,
+        store: MemoryStore,
+        searchEngine: MemorySearchEngine,
+    ): ZeruelOrchestrator = ZeruelOrchestrator(planner, registry, actionLadder, ledger) { query ->
+        searchEngine.search(query, store.all(), topK = 3).map { it.content }
+    }
+
+    @Provides
+    @Singleton
+    fun assistantEngine(orchestrator: ZeruelOrchestrator): AssistantEngine = orchestrator
+}

@@ -1,4 +1,4 @@
 <resources>
-    <string name="accessibility_service_label">Atlas Assistant</string>
-    <string name="accessibility_service_description">Atlas uses accessibility to drive apps on your behalf. Every action is recorded in the on-device, tamper-evident trust ledger you can audit.</string>
+    <string name="accessibility_service_label">Zeruel Assistant</string>
+    <string name="accessibility_service_description">Zeruel uses accessibility to drive apps on your behalf. Every action is recorded in the on-device, tamper-evident trust ledger you can audit.</string>
 </resources>

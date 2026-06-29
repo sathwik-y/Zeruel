@@ -1,12 +1,12 @@
 plugins {
-    alias(libs.plugins.atlas.android.application)
-    alias(libs.plugins.atlas.android.compose)
-    alias(libs.plugins.atlas.hilt)
+    alias(libs.plugins.zeruel.android.application)
+    alias(libs.plugins.zeruel.android.compose)
+    alias(libs.plugins.zeruel.hilt)
 }
 android {
-    namespace = "dev.sathwik.atlas"
+    namespace = "dev.sathwiky.zeruel"
     defaultConfig {
-        applicationId = "dev.sathwik.atlas"
+        applicationId = "dev.sathwiky.zeruel"
         versionCode = 1
         versionName = "0.1.0"
         // Target device is the Galaxy S23 (arm64-v8a). Restricting ABIs drops the bundled

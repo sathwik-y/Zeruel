@@ -1,9 +1,9 @@
 plugins {
-    alias(libs.plugins.atlas.android.library)
-    alias(libs.plugins.atlas.hilt)
+    alias(libs.plugins.zeruel.android.library)
+    alias(libs.plugins.zeruel.hilt)
 }
 android {
-    namespace = "dev.sathwik.atlas.feature.voice"
+    namespace = "dev.sathwiky.zeruel.feature.voice"
 }
 dependencies {
     implementation(project(":core:common"))
