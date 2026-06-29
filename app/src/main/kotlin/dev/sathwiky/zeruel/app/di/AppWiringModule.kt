@@ -1,0 +1,19 @@
+package dev.sathwiky.zeruel.app.di
+
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import dev.sathwiky.zeruel.app.trust.AppSkillTrustSource
+import dev.sathwiky.zeruel.core.model.trust.SkillTrustSource
+import javax.inject.Singleton
+
+/** Binds app-level adapters for ports defined in feature/core modules (composition wiring). */
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class AppWiringModule {
+
+    @Binds
+    @Singleton
+    abstract fun skillTrustSource(impl: AppSkillTrustSource): SkillTrustSource
+}

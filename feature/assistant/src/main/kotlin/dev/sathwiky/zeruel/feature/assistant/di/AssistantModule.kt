@@ -5,6 +5,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.sathwiky.zeruel.core.data.repo.LedgerRepository
+import dev.sathwiky.zeruel.core.model.trust.SkillTrustSource
 import dev.sathwiky.zeruel.feature.actions.driver.DriverRegistry
 import dev.sathwiky.zeruel.feature.actions.ladder.ActionLadder
 import dev.sathwiky.zeruel.feature.assistant.AssistantEngine
@@ -25,9 +26,10 @@ object AssistantModule {
         registry: DriverRegistry,
         actionLadder: ActionLadder,
         ledger: LedgerRepository,
+        trustSource: SkillTrustSource,
         store: MemoryStore,
         searchEngine: MemorySearchEngine,
-    ): ZeruelOrchestrator = ZeruelOrchestrator(planner, registry, actionLadder, ledger) { query ->
+    ): ZeruelOrchestrator = ZeruelOrchestrator(planner, registry, actionLadder, ledger, trustSource) { query ->
         searchEngine.search(query, store.all(), topK = 3).map { it.content }
     }
 

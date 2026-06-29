@@ -5,6 +5,8 @@ import dev.sathwiky.zeruel.core.data.entity.AuditChainEntity
 import dev.sathwiky.zeruel.core.model.ActionResult
 import dev.sathwiky.zeruel.core.model.Tier
 import dev.sathwiky.zeruel.core.model.TriggerType
+import dev.sathwiky.zeruel.core.model.TrustLevel
+import dev.sathwiky.zeruel.core.model.trust.SkillTrustSource
 import dev.sathwiky.zeruel.feature.actions.control.AccessibilityController
 import dev.sathwiky.zeruel.feature.actions.control.GlobalAction
 import dev.sathwiky.zeruel.feature.actions.control.NodeSelector
@@ -68,10 +70,24 @@ class FakeAuditDao : AuditChainDao {
     override suspend fun count(): Int = entries.size
 }
 
-class FakeAssistantEngine(private val reply: AssistantReply) : AssistantEngine {
+/** Trust source that returns a fixed level for every skill. */
+class FakeTrustSource(private val level: TrustLevel) : SkillTrustSource {
+    override suspend fun trustLevel(skill: String): TrustLevel = level
+}
+
+/**
+ * Records inputs and returns [firstReply], switching to [confirmedReply] once handled with
+ * confirmed=true (so confirm-flow tests can simulate a gated-then-approved action).
+ */
+class FakeAssistantEngine(
+    private val firstReply: AssistantReply,
+    private val confirmedReply: AssistantReply = firstReply,
+) : AssistantEngine {
     var lastInput: String? = null
-    override suspend fun handle(input: String, trigger: TriggerType): AssistantReply {
+    var lastConfirmed: Boolean = false
+    override suspend fun handle(input: String, trigger: TriggerType, confirmed: Boolean): AssistantReply {
         lastInput = input
-        return reply
+        lastConfirmed = confirmed
+        return if (confirmed) confirmedReply else firstReply
     }
 }
