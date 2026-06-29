@@ -58,6 +58,7 @@ class FakeController : AccessibilityController {
     override suspend fun tap(x: Int, y: Int) = true
     override suspend fun currentPackage(): String? = "com.whatsapp"
     override suspend fun isSecureSurface() = false
+    override suspend fun snapshotText() = "[fake-screen]"
 }
 
 /** In-memory AuditChainDao for ledger-append assertions. */

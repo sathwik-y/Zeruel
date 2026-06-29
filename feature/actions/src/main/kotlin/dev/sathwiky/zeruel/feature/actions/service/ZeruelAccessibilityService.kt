@@ -102,6 +102,26 @@ class ZeruelAccessibilityService : AccessibilityService(), AccessibilityControll
         return rootInActiveWindow == null
     }
 
+    override suspend fun snapshotText(): String {
+        val root = rootInActiveWindow ?: return "(no foreground window — is the screen on?)"
+        val lines = mutableListOf<String>()
+        collectText(root, lines, depth = 0)
+        val pkg = root.packageName?.toString()?.let { "[$it]" } ?: ""
+        val body = lines.distinct().take(MAX_SNAPSHOT_LINES).joinToString("\n")
+        return (pkg + "\n" + body).trim().ifEmpty { "(no readable text on screen)" }
+    }
+
+    private fun collectText(node: AccessibilityNodeInfo?, out: MutableList<String>, depth: Int) {
+        if (node == null || depth > MAX_DEPTH || out.size >= MAX_SNAPSHOT_LINES) return
+        val text = node.text?.toString()?.trim()
+        val desc = node.contentDescription?.toString()?.trim()
+        when {
+            !text.isNullOrEmpty() -> out.add(text)
+            !desc.isNullOrEmpty() -> out.add(desc)
+        }
+        for (i in 0 until node.childCount) collectText(node.getChild(i), out, depth + 1)
+    }
+
     // --- helpers ---
 
     private fun byId(id: String): AccessibilityNodeInfo? =
@@ -135,5 +155,7 @@ class ZeruelAccessibilityService : AccessibilityService(), AccessibilityControll
 
         private const val SETTLE_MS = 1_200L
         private const val POLL_MS = 200L
+        private const val MAX_DEPTH = 40
+        private const val MAX_SNAPSHOT_LINES = 80
     }
 }
