@@ -1,8 +1,9 @@
 # Zeruel — 90-second demo script
 
 A tight, on-device walkthrough for a Galaxy S23. Everything below runs with Wi-Fi and mobile data
-**off** — the point is that nothing leaves the phone. Have the Vosk and MiniLM models provisioned,
-`READ_SMS` granted, and the Zeruel accessibility service enabled before you start.
+**off** — the point is that nothing leaves the phone. Before you start: import the Vosk + MiniLM
+models from **Settings → Models**, accept the mic/SMS/notification prompts, and enable the Zeruel
+accessibility service in **Settings → Services & access**.
 
 ## 0:00 — Frame it (10s)
 > "This is Zeruel. It's an Android assistant that runs entirely on the phone — the wake word, the
@@ -11,14 +12,22 @@ A tight, on-device walkthrough for a Galaxy S23. Everything below runs with Wi-F
 
 Turn airplane mode on (leave the accessibility service running).
 
-## 0:10 — Voice → action (25s)
-1. Say **"Hey Zeruel."** The listening indicator lights up.
-2. Say **"message Amma on WhatsApp that I'm running late."**
-3. Zeruel transcribes, plans on-device, opens WhatsApp via the accessibility ladder, types, and
-   sends. It replies **"Done — recorded in the ledger."**
+## 0:10 — Voice → action, with a safety gate (30s)
+1. In the **Chat** tab, **tap the mic** (the most reliable path — see note) and say
+   **"message Amma on WhatsApp that I'm running late."** *(Or start "Voice listening" in Settings and
+   say "Hey Zeruel" first.)*
+2. Zeruel transcribes and plans on-device, then — because the WhatsApp skill is still at
+   **ASK_EVERY_TIME** — pauses with **"About to: whatsapp.send_message — confirm to run."**
+3. Tap **Confirm & run.** It opens WhatsApp via the accessibility ladder, types, sends, and speaks
+   **"Done."**
 
-> "That was Vosk for speech, Gemini Nano via AICore for the plan, and the accessibility action
-> ladder driving WhatsApp — all local."
+> "That was Vosk for speech and an on-device plan — but notice it asked before acting. Every skill
+> starts at 'ask every time'; you raise the trust in Settings when you're ready. Nothing ran until I
+> confirmed."
+
+> **Wake-word note:** Vosk's small lexicon doesn't reliably spot the coined word "Zeruel", so the
+> mic button (one-shot capture) is the dependable demo path. The always-on "Hey Zeruel" hotword is
+> wired and works best once a custom acoustic model is provisioned.
 
 ## 0:35 — Memory (20s)
 1. Open the **Memory** tab.
