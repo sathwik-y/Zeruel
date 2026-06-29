@@ -122,4 +122,7 @@ interface LearnerSuggestionDao {
 
     @Query("SELECT * FROM learner_suggestions WHERE status = 'pending' ORDER BY rowid DESC")
     fun pending(): Flow<List<LearnerSuggestionEntity>>
+
+    @Query("UPDATE learner_suggestions SET status = :status WHERE id = :id")
+    suspend fun updateStatus(id: String, status: String)
 }

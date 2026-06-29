@@ -4,15 +4,23 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.sathwiky.zeruel.core.data.repo.LedgerRepository
 import dev.sathwiky.zeruel.core.data.repo.McpClientRepository
+import dev.sathwiky.zeruel.core.data.repo.SkillRepository
+import dev.sathwiky.zeruel.core.model.LearnerSuggestion
 import dev.sathwiky.zeruel.core.model.MemorySource
+import dev.sathwiky.zeruel.core.model.SkillRecord
+import dev.sathwiky.zeruel.core.model.TrustLevel
 import dev.sathwiky.zeruel.feature.assistant.ModelProvisioning
 import dev.sathwiky.zeruel.feature.assistant.ServiceController
+import dev.sathwiky.zeruel.feature.learner.LearnerRepository
+import dev.sathwiky.zeruel.feature.learner.SuggestionEngine
 import dev.sathwiky.zeruel.feature.memory.store.MemoryStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -27,9 +35,19 @@ class SettingsViewModel @Inject constructor(
     private val store: MemoryStore,
     private val provisioning: ModelProvisioning,
     private val services: ServiceController,
+    private val skills: SkillRepository,
+    private val ledger: LedgerRepository,
+    private val learner: LearnerRepository,
+    private val suggestionEngine: SuggestionEngine,
 ) : ViewModel() {
 
     val clientNames: StateFlow<List<String>> = clients.stream()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val skillList: StateFlow<List<SkillRecord>> = skills.stream()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val suggestions: StateFlow<List<LearnerSuggestion>> = learner.pending()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _lastKey = MutableStateFlow<String?>(null)
@@ -98,4 +116,27 @@ class SettingsViewModel @Inject constructor(
         val n = provisioning.reindexMemory()
         _status.value = "Re-indexed $n items."
     }
+
+    /** Cycle a skill's trust level: ASK_EVERY_TIME → AUTO_NOTIFY → AUTO_SILENT → AUTO_REMOTE → … */
+    fun cycleTrust(record: SkillRecord) = viewModelScope.launch {
+        val levels = TrustLevel.entries
+        val next = levels[(record.trustLevel.ordinal + 1) % levels.size]
+        skills.setTrustForPackage(record.packageName, next)
+    }
+
+    /** Mine the trust ledger for improvement suggestions. */
+    fun analyzeActivity() = viewModelScope.launch {
+        val history = ledger.stream().first()
+        val found = suggestionEngine.analyze(history)
+        learner.save(found)
+        _status.value = if (found.isEmpty()) {
+            "No new suggestions yet — use Zeruel a bit more."
+        } else {
+            "Found ${found.size} suggestion(s)."
+        }
+    }
+
+    fun acceptSuggestion(id: String) = viewModelScope.launch { learner.updateStatus(id, "accepted") }
+
+    fun dismissSuggestion(id: String) = viewModelScope.launch { learner.updateStatus(id, "rejected") }
 }

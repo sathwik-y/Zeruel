@@ -27,6 +27,8 @@ class LearnerRepository @Inject constructor(
         }
     }
 
+    suspend fun updateStatus(id: String, status: String) = dao.updateStatus(id, status)
+
     fun pending(): Flow<List<LearnerSuggestion>> = dao.pending().map { rows ->
         rows.map {
             LearnerSuggestion(
