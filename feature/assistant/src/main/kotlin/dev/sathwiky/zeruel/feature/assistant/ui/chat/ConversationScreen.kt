@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -93,6 +94,20 @@ fun ConversationScreen(viewModel: ConversationViewModel = hiltViewModel()) {
                     placeholder = { Text("Ask Zeruel…") },
                     maxLines = 4,
                 )
+                IconButton(
+                    onClick = { viewModel.listen() },
+                    enabled = !state.isListening,
+                ) {
+                    Icon(
+                        Icons.Filled.Mic,
+                        contentDescription = if (state.isListening) "Listening…" else "Tap to talk",
+                        tint = if (state.isListening) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
                 IconButton(
                     onClick = {
                         viewModel.send(input)

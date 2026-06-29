@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.sathwiky.zeruel.core.model.Outcome
 import dev.sathwiky.zeruel.core.model.TriggerType
 import dev.sathwiky.zeruel.feature.assistant.AssistantEngine
+import dev.sathwiky.zeruel.feature.assistant.SpeechInput
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +21,7 @@ data class ConversationUiState(
     val messages: List<ChatMessage> = emptyList(),
     val isThinking: Boolean = false,
     val awaitingConfirmation: Boolean = false,
+    val isListening: Boolean = false,
 )
 
 /**
@@ -29,12 +31,24 @@ data class ConversationUiState(
 @HiltViewModel
 class ConversationViewModel @Inject constructor(
     private val engine: AssistantEngine,
+    private val speech: SpeechInput,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ConversationUiState())
     val state: StateFlow<ConversationUiState> = _state.asStateFlow()
 
     private var pendingInput: String? = null
+
+    /** Tap-to-talk: capture one utterance, then send it as a normal request. */
+    fun listen() {
+        if (_state.value.isThinking || _state.value.isListening) return
+        _state.update { it.copy(isListening = true) }
+        viewModelScope.launch {
+            val text = runCatching { speech.listenOnce() }.getOrDefault("")
+            _state.update { it.copy(isListening = false) }
+            if (text.isNotBlank()) send(text)
+        }
+    }
 
     fun send(text: String) {
         val trimmed = text.trim()
