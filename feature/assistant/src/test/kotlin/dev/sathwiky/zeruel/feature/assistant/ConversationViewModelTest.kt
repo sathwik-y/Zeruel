@@ -37,4 +37,34 @@ class ConversationViewModelTest {
         testScheduler.advanceUntilIdle()
         assertThat(vm.state.value.messages).isEmpty()
     }
+
+    @Test fun `gated action prompts then runs on confirm`() = runTest {
+        val engine = FakeAssistantEngine(
+            firstReply = AssistantReply("About to: whatsapp.send_message. Confirm to run.", Outcome.REQUIRES_MANUAL),
+            confirmedReply = AssistantReply("Done.", Outcome.COMPLETED),
+        )
+        val vm = ConversationViewModel(engine)
+        vm.send("message Amma on whatsapp")
+        testScheduler.advanceUntilIdle()
+        assertThat(vm.state.value.awaitingConfirmation).isTrue()
+        assertThat(vm.state.value.messages.last().text).startsWith("About to")
+
+        vm.confirmPending()
+        testScheduler.advanceUntilIdle()
+        assertThat(vm.state.value.awaitingConfirmation).isFalse()
+        assertThat(vm.state.value.messages.last().text).isEqualTo("Done.")
+        assertThat(engine.lastConfirmed).isTrue()
+    }
+
+    @Test fun `cancel clears the pending confirmation`() = runTest {
+        val engine = FakeAssistantEngine(
+            AssistantReply("About to: whatsapp.send_message. Confirm to run.", Outcome.REQUIRES_MANUAL),
+        )
+        val vm = ConversationViewModel(engine)
+        vm.send("message Amma on whatsapp")
+        testScheduler.advanceUntilIdle()
+        vm.cancelPending()
+        assertThat(vm.state.value.awaitingConfirmation).isFalse()
+        assertThat(vm.state.value.messages.last().text).isEqualTo("Cancelled.")
+    }
 }

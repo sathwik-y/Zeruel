@@ -3,6 +3,8 @@ package dev.sathwiky.zeruel.feature.assistant.ui.chat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.sathwiky.zeruel.core.model.Outcome
+import dev.sathwiky.zeruel.core.model.TriggerType
 import dev.sathwiky.zeruel.feature.assistant.AssistantEngine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,9 +19,13 @@ data class ChatMessage(val text: String, val fromUser: Boolean)
 data class ConversationUiState(
     val messages: List<ChatMessage> = emptyList(),
     val isThinking: Boolean = false,
+    val awaitingConfirmation: Boolean = false,
 )
 
-/** Drives the chat screen: appends the user's line, asks the assistant, appends the reply. */
+/**
+ * Drives the chat screen. When the assistant gates an action (trust level ASK_EVERY_TIME) it replies
+ * "About to: …"; the VM holds that input as [pendingInput] and surfaces a confirm/cancel affordance.
+ */
 @HiltViewModel
 class ConversationViewModel @Inject constructor(
     private val engine: AssistantEngine,
@@ -28,22 +34,61 @@ class ConversationViewModel @Inject constructor(
     private val _state = MutableStateFlow(ConversationUiState())
     val state: StateFlow<ConversationUiState> = _state.asStateFlow()
 
+    private var pendingInput: String? = null
+
     fun send(text: String) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || _state.value.isThinking) return
         _state.update {
-            it.copy(messages = it.messages + ChatMessage(trimmed, fromUser = true), isThinking = true)
+            it.copy(
+                messages = it.messages + ChatMessage(trimmed, fromUser = true),
+                isThinking = true,
+                awaitingConfirmation = false,
+            )
         }
-        viewModelScope.launch {
-            val reply = runCatching { engine.handle(trimmed) }
-                .getOrElse { return@launch finish("Something went wrong: ${it.message}") }
-            finish(reply.message)
+        ask(trimmed, confirmed = false)
+    }
+
+    fun confirmPending() {
+        val input = pendingInput ?: return
+        if (_state.value.isThinking) return
+        pendingInput = null
+        _state.update { it.copy(isThinking = true, awaitingConfirmation = false) }
+        ask(input, confirmed = true)
+    }
+
+    fun cancelPending() {
+        pendingInput = null
+        _state.update {
+            it.copy(
+                messages = it.messages + ChatMessage("Cancelled.", fromUser = false),
+                awaitingConfirmation = false,
+            )
         }
     }
 
-    private fun finish(reply: String) {
+    private fun ask(input: String, confirmed: Boolean) {
+        viewModelScope.launch {
+            val reply = runCatching { engine.handle(input, TriggerType.TEXT, confirmed) }
+                .getOrElse { t ->
+                    appendAssistant("Something went wrong: ${t.message}", awaiting = false)
+                    return@launch
+                }
+            val awaiting = !confirmed &&
+                reply.outcome == Outcome.REQUIRES_MANUAL &&
+                reply.message.startsWith("About to")
+            pendingInput = if (awaiting) input else null
+            appendAssistant(reply.message, awaiting)
+        }
+    }
+
+    private fun appendAssistant(text: String, awaiting: Boolean) {
         _state.update {
-            it.copy(messages = it.messages + ChatMessage(reply, fromUser = false), isThinking = false)
+            it.copy(
+                messages = it.messages + ChatMessage(text, fromUser = false),
+                isThinking = false,
+                awaitingConfirmation = awaiting,
+            )
         }
     }
 }
