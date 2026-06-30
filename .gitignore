@@ -41,3 +41,6 @@ desktop.ini
 *.ap_
 *.dex
 output.json
+
+# ---- Bundled on-device LLM model (~0.5 GB, fetched at build time, exceeds GitHub limits) ----
+app/src/main/assets/models/llm.task
