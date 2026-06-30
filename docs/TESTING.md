@@ -47,10 +47,14 @@ A quick, practical guide. Everything runs **on the phone** — no cloud, no acco
 - ✅ *Success:* the result returns, and the call shows up in the Activity ledger.
 
 ## Troubleshooting
-- **"accessibility service not connected"** → enable it in Settings → Services & access.
-- **Nothing happens on a WhatsApp command** → make sure WhatsApp is installed and you confirmed the action.
+- **"accessibility service not connected"** → enable it in Settings → Services & access (or tap the banner on the Home tab). Android won't let the app turn this on for you.
+- **"missing 'to'" / wrong recipient** → the planner now parses everyday phrasing ("send a greeting msg to Bhargav on WhatsApp"). If reasoning still feels rigid, the bundled on-device LLM (Qwen2.5-0.5B via MediaPipe) may not have loaded — planning falls back to a deterministic matcher.
+- **"… not found — on screen: …"** → a WhatsApp UI element wasn't found; the failure prints what *was* on screen so the selectors can be pinned to your WhatsApp version. Paste it to the maintainer.
+- **Nothing happens on a WhatsApp command** → make sure WhatsApp is installed, the contact name is searchable, and you confirmed the action.
 - **Voice does nothing** → grant the mic permission; use tap-to-talk; check the model shows "ready" on the Home tab.
 - **Memory search feels keyword-only** → the bundled semantic model is INT8-quantized for size; if semantic ranking is weak on your device, tell the maintainer to swap in the full-precision model. Keyword/full-text search always works.
 - **Re-index SMS manually** → Settings → Models → **Re-index my SMS**.
 
-> **Reminder:** this is the *first* run on real hardware. The 144 automated tests cover the logic; your S23 is the proof for the device paths (AICore reasoning, mic, accessibility tapping). Report anything odd.
+> **Reasoning:** Zeruel prefers its bundled on-device LLM (Qwen2.5-0.5B, no allowlist), uses Gemini Nano/AICore where the device supports it, and otherwise falls back to a deterministic heuristic planner. All three are fully on-device.
+
+> **Reminder:** real-hardware testing. The automated tests cover the logic; your S23 is the proof for the device paths (LLM inference, mic, accessibility tapping). Report anything odd — WhatsApp failures now include an on-screen snapshot to make that easy.
