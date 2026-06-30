@@ -21,6 +21,7 @@ sqlcipher = "4.6.1"
 sqlite = "2.4.0"
 snakeyaml = "2.3"
 aicore = "0.0.1-exp02"
+mediapipeGenai = "0.10.35"
 vosk = "0.3.47"
 onnxruntime = "1.20.0"
 ktor = "2.3.12"
@@ -59,6 +60,7 @@ sqlcipher = { group = "net.zetetic", name = "sqlcipher-android", version.ref = "
 androidx-sqlite-ktx = { group = "androidx.sqlite", name = "sqlite-ktx", version.ref = "sqlite" }
 snakeyaml = { group = "org.yaml", name = "snakeyaml", version.ref = "snakeyaml" }
 aicore = { group = "com.google.ai.edge.aicore", name = "aicore", version.ref = "aicore" }
+mediapipe-tasks-genai = { group = "com.google.mediapipe", name = "tasks-genai", version.ref = "mediapipeGenai" }
 vosk-android = { group = "com.alphacephei", name = "vosk-android", version.ref = "vosk" }
 onnxruntime-android = { group = "com.microsoft.onnxruntime", name = "onnxruntime-android", version.ref = "onnxruntime" }
 ktor-server-core = { group = "io.ktor", name = "ktor-server-core", version.ref = "ktor" }
