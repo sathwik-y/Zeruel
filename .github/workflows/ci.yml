@@ -56,7 +56,12 @@ jobs:
           path: '**/build/reports/'
           if-no-files-found: ignore
 
-      # Tag a commit `vX.Y.Z` to publish a downloadable release with the sideload APK.
+      # On a `vX.Y.Z` tag, rebuild the APK with the on-device LLM bundled (it is too large for git,
+      # so it is fetched at build time) and publish it as the self-contained sideload APK.
+      - name: Assemble self-contained APK (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: ./gradlew assembleDebug -Pzeruel.bundleLlm=true --stacktrace
+
       - name: Publish release on tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
