@@ -27,4 +27,36 @@ class HeuristicPlannerTest {
     @Test fun `returns null when no skill keyword present`() {
         assertThat(HeuristicPlanner.plan("what is the meaning of life", catalog)).isNull()
     }
+
+    @Test fun `extracts recipient after 'to' even with msg shorthand`() {
+        val plan = HeuristicPlanner.plan("send a greeting msg to bhargav on whatsapp", catalog)!!
+        assertThat(plan.steps.single().params["to"]).isEqualTo("Bhargav")
+    }
+
+    @Test fun `defaults a greeting body when the user asks for a greeting`() {
+        val plan = HeuristicPlanner.plan("send a greeting msg to bhargav on whatsapp", catalog)!!
+        assertThat(plan.steps.single().params["text"]).isNotEmpty()
+    }
+
+    @Test fun `parses 'tell Name that body' phrasing`() {
+        val plan = HeuristicPlanner.plan("whatsapp tell Bhargav that hello", catalog)!!
+        assertThat(plan.steps.single().params["to"]).isEqualTo("Bhargav")
+        assertThat(plan.steps.single().params["text"]).isEqualTo("hello")
+    }
+
+    @Test fun `parses 'send body to Name' phrasing`() {
+        val plan = HeuristicPlanner.plan("on whatsapp say hi to Bhargav", catalog)!!
+        assertThat(plan.steps.single().params["to"]).isEqualTo("Bhargav")
+        assertThat(plan.steps.single().params["text"]).isEqualTo("hi")
+    }
+
+    @Test fun `does not treat app word or messaging verb as the recipient`() {
+        val plan = HeuristicPlanner.plan("whatsapp message Bhargav that hi", catalog)!!
+        assertThat(plan.steps.single().params["to"]).isEqualTo("Bhargav")
+    }
+
+    @Test fun `strips trailing app name from the body`() {
+        val plan = HeuristicPlanner.plan("message Mom that running late on whatsapp", catalog)!!
+        assertThat(plan.steps.single().params["text"]).isEqualTo("running late")
+    }
 }

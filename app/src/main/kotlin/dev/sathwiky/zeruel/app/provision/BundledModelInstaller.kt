@@ -29,6 +29,23 @@ class BundledModelInstaller @Inject constructor(
     suspend fun installModels() = withContext(Dispatchers.IO) {
         if (!vosk.isInstalled()) extract("models/vosk-model.zip", vosk.modelDir)
         if (!minilm.isInstalled()) extract("models/minilm.zip", minilm.dir)
+        installLlm()
+    }
+
+    /**
+     * Copies the bundled on-device LLM (`assets/models/llm.task`) into the files dir so MediaPipe can
+     * load it by path. Idempotent and best-effort: if the asset isn't bundled (a build without the
+     * model) the copy is skipped and planning falls back to the heuristic — no crash.
+     */
+    private fun installLlm() {
+        val dest = File(context.filesDir, "llm/model.task")
+        if (dest.exists() && dest.length() > LLM_MIN_BYTES) return
+        runCatching {
+            dest.parentFile?.mkdirs()
+            context.assets.open("models/llm.task").use { input ->
+                dest.outputStream().use { output -> input.copyTo(output) }
+            }
+        }.onFailure { dest.delete() }
     }
 
     /** Index SMS once, automatically, when READ_SMS is granted and nothing is indexed yet. */
@@ -48,4 +65,8 @@ class BundledModelInstaller @Inject constructor(
     private fun smsGranted(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) ==
             PackageManager.PERMISSION_GRANTED
+
+    private companion object {
+        const val LLM_MIN_BYTES = 100_000_000L
+    }
 }

@@ -12,5 +12,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.aicore)
+    implementation(libs.mediapipe.tasks.genai)
     testImplementation(libs.kotlinx.coroutines.test)
 }
