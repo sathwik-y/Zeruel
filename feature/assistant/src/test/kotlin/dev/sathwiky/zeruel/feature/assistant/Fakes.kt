@@ -3,6 +3,7 @@ package dev.sathwiky.zeruel.feature.assistant
 import dev.sathwiky.zeruel.core.data.dao.AuditChainDao
 import dev.sathwiky.zeruel.core.data.entity.AuditChainEntity
 import dev.sathwiky.zeruel.core.model.ActionResult
+import dev.sathwiky.zeruel.core.model.Plan
 import dev.sathwiky.zeruel.core.model.Tier
 import dev.sathwiky.zeruel.core.model.TriggerType
 import dev.sathwiky.zeruel.core.model.TrustLevel
@@ -83,18 +84,23 @@ class FakeSpeechInput(private val text: String, private val available: Boolean =
 }
 
 /**
- * Records inputs and returns [firstReply], switching to [confirmedReply] once handled with
- * confirmed=true (so confirm-flow tests can simulate a gated-then-approved action).
+ * Records inputs and returns [firstReply] from [handle], switching to [confirmedReply] from
+ * [confirm] (so confirm-flow tests can simulate a gated-then-approved action).
  */
 class FakeAssistantEngine(
     private val firstReply: AssistantReply,
     private val confirmedReply: AssistantReply = firstReply,
 ) : AssistantEngine {
     var lastInput: String? = null
-    var lastConfirmed: Boolean = false
-    override suspend fun handle(input: String, trigger: TriggerType, confirmed: Boolean): AssistantReply {
+    var confirmCalled: Boolean = false
+    var confirmedPlan: Plan? = null
+    override suspend fun handle(input: String, trigger: TriggerType): AssistantReply {
         lastInput = input
-        lastConfirmed = confirmed
-        return if (confirmed) confirmedReply else firstReply
+        return firstReply
+    }
+    override suspend fun confirm(plan: Plan, trigger: TriggerType): AssistantReply {
+        confirmCalled = true
+        confirmedPlan = plan
+        return confirmedReply
     }
 }

@@ -42,7 +42,7 @@ class ZeruelOrchestratorTest {
         val (orchestrator, dao) = orchestrator()
         val reply = orchestrator.handle("tell me a joke")
         assertThat(reply.outcome).isEqualTo(Outcome.REQUIRES_MANUAL)
-        assertThat(reply.message).contains("which app")
+        assertThat(reply.message).contains("Tell me the app")
         assertThat(dao.entries).isEmpty()
     }
 
@@ -61,21 +61,31 @@ class ZeruelOrchestratorTest {
         val reply = orchestrator.handle("message Amma on whatsapp that I am late")
         assertThat(reply.outcome).isEqualTo(Outcome.REQUIRES_MANUAL)
         assertThat(reply.message).startsWith("About to")
+        assertThat(reply.pendingPlan).isNotNull() // the reviewed plan travels back for confirmation
         assertThat(driver.executed).isFalse()
         assertThat(dao.entries).hasSize(1) // the gated attempt is still ledgered
     }
 
-    @Test fun `ask-every-time executes once the user confirms`() = runTest {
+    @Test fun `confirm runs exactly the plan that was shown`() = runTest {
         val driver = FakeDriver()
         val (orchestrator, _) =
             orchestrator(drivers = setOf(driver), trust = TrustLevel.ASK_EVERY_TIME)
-        val reply = orchestrator.handle(
-            "message Amma on whatsapp that I am late",
-            TriggerType.TEXT,
-            confirmed = true,
-        )
+        val prompt = orchestrator.handle("message Amma on whatsapp that I am late")
+        val plan = prompt.pendingPlan!!
+        val reply = orchestrator.confirm(plan, TriggerType.TEXT)
         assertThat(reply.outcome).isEqualTo(Outcome.COMPLETED)
         assertThat(driver.executed).isTrue()
+    }
+
+    @Test fun `confirm still denies a remote-only trigger`() = runTest {
+        val driver = FakeDriver()
+        val (orchestrator, _) =
+            orchestrator(drivers = setOf(driver), trust = TrustLevel.ASK_EVERY_TIME)
+        val plan = orchestrator.handle("message Amma on whatsapp that I am late").pendingPlan!!
+        // A confirmation cannot elevate an MCP trigger past the AUTO_REMOTE requirement.
+        val reply = orchestrator.confirm(plan, TriggerType.MCP)
+        assertThat(reply.outcome).isEqualTo(Outcome.REQUIRES_MANUAL)
+        assertThat(driver.executed).isFalse()
     }
 
     @Test fun `mcp trigger below auto-remote is denied without executing`() = runTest {

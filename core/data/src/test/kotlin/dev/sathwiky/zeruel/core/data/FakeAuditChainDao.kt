@@ -14,21 +14,23 @@ class FakeAuditChainDao : AuditChainDao {
     private val rows = mutableListOf<AuditChainEntity>()
     private val state = MutableStateFlow<List<AuditChainEntity>>(emptyList())
 
-    override suspend fun insert(entry: AuditChainEntity) {
+    // Synchronized so a concurrency test exercises the repository's serialization, not a data race
+    // in the fake itself.
+    override suspend fun insert(entry: AuditChainEntity) = synchronized(rows) {
         rows.add(entry)
         state.value = rows.toList().asReversed()
     }
 
-    override suspend fun all(): List<AuditChainEntity> = rows.toList()
+    override suspend fun all(): List<AuditChainEntity> = synchronized(rows) { rows.toList() }
 
     override fun stream(): Flow<List<AuditChainEntity>> = state
 
-    override suspend fun latest(): AuditChainEntity? = rows.lastOrNull()
+    override suspend fun latest(): AuditChainEntity? = synchronized(rows) { rows.lastOrNull() }
 
-    override suspend fun count(): Int = rows.size
+    override suspend fun count(): Int = synchronized(rows) { rows.size }
 
     /** Simulates an attacker editing stored entry data without recomputing the hashes. */
-    fun overwriteEntryData(index: Int, transform: (String) -> String) {
+    fun overwriteEntryData(index: Int, transform: (String) -> String) = synchronized(rows) {
         rows[index] = rows[index].copy(entryData = transform(rows[index].entryData))
     }
 }

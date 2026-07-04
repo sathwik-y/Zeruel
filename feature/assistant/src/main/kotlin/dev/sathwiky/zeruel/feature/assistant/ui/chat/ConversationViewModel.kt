@@ -3,7 +3,7 @@ package dev.sathwiky.zeruel.feature.assistant.ui.chat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dev.sathwiky.zeruel.core.model.Outcome
+import dev.sathwiky.zeruel.core.model.Plan
 import dev.sathwiky.zeruel.core.model.TriggerType
 import dev.sathwiky.zeruel.feature.assistant.AssistantEngine
 import dev.sathwiky.zeruel.feature.assistant.SpeechInput
@@ -37,7 +37,7 @@ class ConversationViewModel @Inject constructor(
     private val _state = MutableStateFlow(ConversationUiState())
     val state: StateFlow<ConversationUiState> = _state.asStateFlow()
 
-    private var pendingInput: String? = null
+    private var pendingPlan: Plan? = null
 
     /** Tap-to-talk: capture one utterance, then send it as a normal request. */
     fun listen() {
@@ -53,6 +53,13 @@ class ConversationViewModel @Inject constructor(
     fun send(text: String) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || _state.value.isThinking) return
+        // While a confirmation is pending, let the user type "yes"/"confirm" or "no"/"cancel".
+        if (_state.value.awaitingConfirmation) {
+            when (trimmed.lowercase().trimEnd('.', '!')) {
+                in CONFIRM_WORDS -> { echoUser(trimmed); confirmPending(); return }
+                in CANCEL_WORDS -> { echoUser(trimmed); cancelPending(); return }
+            }
+        }
         _state.update {
             it.copy(
                 messages = it.messages + ChatMessage(trimmed, fromUser = true),
@@ -60,19 +67,29 @@ class ConversationViewModel @Inject constructor(
                 awaitingConfirmation = false,
             )
         }
-        ask(trimmed, confirmed = false)
+        viewModelScope.launch {
+            val reply = runCatching { engine.handle(trimmed, TriggerType.TEXT) }
+                .getOrElse { t -> appendAssistant("Something went wrong: ${t.message}", awaiting = false); return@launch }
+            pendingPlan = reply.pendingPlan
+            appendAssistant(reply.message, awaiting = reply.pendingPlan != null)
+        }
     }
 
     fun confirmPending() {
-        val input = pendingInput ?: return
+        val plan = pendingPlan ?: return
         if (_state.value.isThinking) return
-        pendingInput = null
+        pendingPlan = null
         _state.update { it.copy(isThinking = true, awaitingConfirmation = false) }
-        ask(input, confirmed = true)
+        viewModelScope.launch {
+            val reply = runCatching { engine.confirm(plan, TriggerType.TEXT) }
+                .getOrElse { t -> appendAssistant("Something went wrong: ${t.message}", awaiting = false); return@launch }
+            pendingPlan = reply.pendingPlan
+            appendAssistant(reply.message, awaiting = reply.pendingPlan != null)
+        }
     }
 
     fun cancelPending() {
-        pendingInput = null
+        pendingPlan = null
         _state.update {
             it.copy(
                 messages = it.messages + ChatMessage("Cancelled.", fromUser = false),
@@ -81,19 +98,8 @@ class ConversationViewModel @Inject constructor(
         }
     }
 
-    private fun ask(input: String, confirmed: Boolean) {
-        viewModelScope.launch {
-            val reply = runCatching { engine.handle(input, TriggerType.TEXT, confirmed) }
-                .getOrElse { t ->
-                    appendAssistant("Something went wrong: ${t.message}", awaiting = false)
-                    return@launch
-                }
-            val awaiting = !confirmed &&
-                reply.outcome == Outcome.REQUIRES_MANUAL &&
-                reply.message.startsWith("About to")
-            pendingInput = if (awaiting) input else null
-            appendAssistant(reply.message, awaiting)
-        }
+    private fun echoUser(text: String) {
+        _state.update { it.copy(messages = it.messages + ChatMessage(text, fromUser = true)) }
     }
 
     private fun appendAssistant(text: String, awaiting: Boolean) {
@@ -104,5 +110,10 @@ class ConversationViewModel @Inject constructor(
                 awaitingConfirmation = awaiting,
             )
         }
+    }
+
+    private companion object {
+        val CONFIRM_WORDS = setOf("yes", "y", "confirm", "ok", "okay", "do it", "go", "sure")
+        val CANCEL_WORDS = setOf("no", "n", "cancel", "stop", "don't", "dont", "nope")
     }
 }
