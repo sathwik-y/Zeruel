@@ -1,7 +1,9 @@
 package dev.sathwiky.zeruel.app.service
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.sathwiky.zeruel.feature.assistant.ServiceController
@@ -14,8 +16,15 @@ class AppServiceController @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : ServiceController {
 
-    override fun startVoice() {
+    override fun startVoice(): Boolean {
+        // A microphone foreground service without RECORD_AUDIO throws at startForeground on API 34+.
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
         ContextCompat.startForegroundService(context, Intent(context, VoiceService::class.java))
+        return true
     }
 
     override fun stopVoice() {
