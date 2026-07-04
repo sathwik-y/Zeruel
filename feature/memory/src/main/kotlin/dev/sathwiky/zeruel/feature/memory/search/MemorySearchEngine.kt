@@ -18,12 +18,15 @@ class MemorySearchEngine(
     ): List<SearchHit> {
         val queryVec = embedder.embed(query)
         val scored = candidates.map { e ->
-            val semantic = VectorRanker.semantic(
-                queryVec ?: FloatArray(0),
-                e.embedding?.let { Quantizer.dequantize(it) },
-            )
             val keyword = KeywordScorer.score(query, "${e.subject} ${e.content}")
-            val score = alpha * semantic + (1 - alpha) * keyword
+            // Without a query embedding (model absent/broken), fall back to keyword-only rather than
+            // letting a zero-vector cosine hand every embedded row a constant 0.5 semantic floor.
+            val score = if (queryVec == null) {
+                keyword
+            } else {
+                val semantic = VectorRanker.semantic(queryVec, e.embedding?.let { Quantizer.dequantize(it) })
+                alpha * semantic + (1 - alpha) * keyword
+            }
             SearchHit(
                 id = e.id,
                 source = runCatching { MemorySource.valueOf(e.source) }.getOrDefault(MemorySource.SMS),

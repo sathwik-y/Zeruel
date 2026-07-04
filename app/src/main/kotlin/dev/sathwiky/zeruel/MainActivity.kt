@@ -8,11 +8,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import dev.sathwiky.zeruel.app.provision.BundledModelInstaller
 import dev.sathwiky.zeruel.core.designsystem.theme.ZeruelTheme
 import dev.sathwiky.zeruel.feature.assistant.ui.ZeruelApp
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -21,11 +21,15 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var modelInstaller: BundledModelInstaller
 
+    // App-lifetime scope: indexing must outlive this Activity so rotation/recreation can't cancel a
+    // half-finished first index (which the completion flag would then never re-run).
+    @Inject lateinit var appScope: CoroutineScope
+
     // Index SMS as soon as access is granted; other denials just degrade the matching feature.
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
             if (result[Manifest.permission.READ_SMS] == true) {
-                lifecycleScope.launch { modelInstaller.maybeIndexMemory() }
+                appScope.launch { modelInstaller.maybeIndexMemory() }
             }
         }
 
