@@ -1,7 +1,9 @@
 package dev.sathwiky.zeruel.feature.assistant
 
 import com.google.common.truth.Truth.assertThat
+import dev.sathwiky.zeruel.core.model.ActionStep
 import dev.sathwiky.zeruel.core.model.Outcome
+import dev.sathwiky.zeruel.core.model.Plan
 import dev.sathwiky.zeruel.feature.assistant.ui.chat.ConversationViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -51,9 +53,16 @@ class ConversationViewModelTest {
         assertThat(engine.lastInput).isEqualTo("order dosa")
     }
 
-    @Test fun `gated action prompts then runs on confirm`() = runTest {
+    private val pendingPlan =
+        Plan("send", listOf(ActionStep("whatsapp", "send_message", mapOf("to" to "Amma", "text" to "hi"))))
+
+    @Test fun `gated action prompts then runs the confirmed plan`() = runTest {
         val engine = FakeAssistantEngine(
-            firstReply = AssistantReply("About to: whatsapp.send_message. Confirm to run.", Outcome.REQUIRES_MANUAL),
+            firstReply = AssistantReply(
+                "About to: whatsapp.send_message. Confirm to run.",
+                Outcome.REQUIRES_MANUAL,
+                pendingPlan = pendingPlan,
+            ),
             confirmedReply = AssistantReply("Done.", Outcome.COMPLETED),
         )
         val vm = vm(engine)
@@ -66,12 +75,28 @@ class ConversationViewModelTest {
         testScheduler.advanceUntilIdle()
         assertThat(vm.state.value.awaitingConfirmation).isFalse()
         assertThat(vm.state.value.messages.last().text).isEqualTo("Done.")
-        assertThat(engine.lastConfirmed).isTrue()
+        // The exact plan the user reviewed is what executes — not a re-plan.
+        assertThat(engine.confirmCalled).isTrue()
+        assertThat(engine.confirmedPlan).isEqualTo(pendingPlan)
+    }
+
+    @Test fun `typing yes while awaiting confirmation runs the plan`() = runTest {
+        val engine = FakeAssistantEngine(
+            firstReply = AssistantReply("About to: whatsapp.send_message. Confirm to run.", Outcome.REQUIRES_MANUAL, pendingPlan = pendingPlan),
+            confirmedReply = AssistantReply("Done.", Outcome.COMPLETED),
+        )
+        val vm = vm(engine)
+        vm.send("message Amma on whatsapp")
+        testScheduler.advanceUntilIdle()
+        vm.send("yes")
+        testScheduler.advanceUntilIdle()
+        assertThat(engine.confirmCalled).isTrue()
+        assertThat(vm.state.value.messages.last().text).isEqualTo("Done.")
     }
 
     @Test fun `cancel clears the pending confirmation`() = runTest {
         val engine = FakeAssistantEngine(
-            AssistantReply("About to: whatsapp.send_message. Confirm to run.", Outcome.REQUIRES_MANUAL),
+            AssistantReply("About to: whatsapp.send_message. Confirm to run.", Outcome.REQUIRES_MANUAL, pendingPlan = pendingPlan),
         )
         val vm = vm(engine)
         vm.send("message Amma on whatsapp")

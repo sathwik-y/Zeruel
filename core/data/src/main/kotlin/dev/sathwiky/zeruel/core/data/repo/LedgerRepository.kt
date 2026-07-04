@@ -12,8 +12,11 @@ import dev.sathwiky.zeruel.core.model.Outcome
 import dev.sathwiky.zeruel.core.model.TriggerType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 import javax.inject.Inject
+import javax.inject.Singleton
 
 /** Result of walking the trust-ledger hash chain. */
 sealed interface ChainVerification {
@@ -26,10 +29,16 @@ sealed interface ChainVerification {
  * chain is tamper-evident: editing any past entry's data invalidates every subsequent [entryHash],
  * which [verifyChain] detects.
  */
+@Singleton
 class LedgerRepository @Inject constructor(
     private val dao: AuditChainDao,
     private val clock: ZeruelClock,
 ) {
+    // The chain is a read-latest → hash → insert critical section. Voice (Default), chat (Main) and
+    // concurrent MCP requests all append, so without serialization two appends can read the same
+    // prevHash and fork the chain, making verifyChain() report false tampering. One writer at a time.
+    private val appendLock = Mutex()
+
     suspend fun append(
         trigger: TriggerType,
         triggerSource: String,
@@ -37,7 +46,7 @@ class LedgerRepository @Inject constructor(
         steps: List<ExecutionStep>,
         outcome: Outcome,
         interactionId: String?,
-    ): LedgerEntry {
+    ): LedgerEntry = appendLock.withLock {
         val prevHash = dao.latest()?.entryHash ?: GENESIS_HASH
         val base = LedgerEntry(
             id = UUID.randomUUID().toString(),
@@ -53,7 +62,7 @@ class LedgerRepository @Inject constructor(
         val entryHash = LedgerHashing.entryHash(base.canonicalData(), prevHash)
         val finalEntry = base.copy(entryHash = entryHash)
         dao.insert(finalEntry.toAuditEntity(interactionId, clock.nowEpochMillis()))
-        return finalEntry
+        finalEntry
     }
 
     fun stream(): Flow<List<LedgerEntry>> =

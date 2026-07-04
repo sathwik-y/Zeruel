@@ -68,8 +68,17 @@ class SettingsViewModel @Inject constructor(
     init { refreshModels() }
 
     fun setVoiceRunning(on: Boolean) {
-        if (on) services.startVoice() else services.stopVoice()
-        _voiceRunning.value = on
+        if (on) {
+            if (services.startVoice()) {
+                _voiceRunning.value = true
+            } else {
+                _voiceRunning.value = false
+                _status.value = "Grant the microphone permission first (needed for voice)."
+            }
+        } else {
+            services.stopVoice()
+            _voiceRunning.value = false
+        }
     }
 
     fun setMcpRunning(on: Boolean) {

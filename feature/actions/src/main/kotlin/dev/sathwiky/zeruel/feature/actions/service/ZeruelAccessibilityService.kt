@@ -58,17 +58,27 @@ class ZeruelAccessibilityService : AccessibilityService(), AccessibilityControll
     }
 
     override suspend fun click(node: UiNode): Boolean {
-        val info = node.id?.let { byId(it) } ?: node.text?.let { byText(it) } ?: return false
-        return info.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        val info = relocate(node) ?: return false
+        // The matched node may be a non-clickable label inside a clickable row; Android does not
+        // bubble ACTION_CLICK to the parent, so walk up to the first clickable ancestor.
+        var target: AccessibilityNodeInfo? = info
+        while (target != null && !target.isClickable) target = target.parent
+        return (target ?: info).performAction(AccessibilityNodeInfo.ACTION_CLICK)
     }
 
     override suspend fun setText(node: UiNode, text: String): Boolean {
-        val info = node.id?.let { byId(it) } ?: return false
+        val info = relocate(node) ?: return false
         val args = Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
         }
         return info.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
     }
+
+    /** Re-find a node we handed to a driver, by id, then contentDesc, then text. */
+    private fun relocate(node: UiNode): AccessibilityNodeInfo? =
+        node.id?.let { byId(it) }
+            ?: node.contentDesc?.let { desc -> rootInActiveWindow?.let { findByContentDesc(it, desc) } }
+            ?: node.text?.let { byText(it) }
 
     override suspend fun scroll(direction: ScrollDirection): Boolean =
         rootInActiveWindow?.performAction(
@@ -113,11 +123,17 @@ class ZeruelAccessibilityService : AccessibilityService(), AccessibilityControll
 
     private fun collectText(node: AccessibilityNodeInfo?, out: MutableList<String>, depth: Int) {
         if (node == null || depth > MAX_DEPTH || out.size >= MAX_SNAPSHOT_LINES) return
-        val text = node.text?.toString()?.trim()
-        val desc = node.contentDescription?.toString()?.trim()
-        when {
-            !text.isNullOrEmpty() -> out.add(text)
-            !desc.isNullOrEmpty() -> out.add(desc)
+        // Never surface secret fields (passwords, OTP entry) in a snapshot — this text is written to
+        // the ledger and returned over MCP's read_screen to remote clients.
+        if (node.isPassword) {
+            out.add("[password field]")
+        } else {
+            val text = node.text?.toString()?.trim()
+            val desc = node.contentDescription?.toString()?.trim()
+            when {
+                !text.isNullOrEmpty() -> out.add(text)
+                !desc.isNullOrEmpty() -> out.add(desc)
+            }
         }
         for (i in 0 until node.childCount) collectText(node.getChild(i), out, depth + 1)
     }
@@ -130,12 +146,22 @@ class ZeruelAccessibilityService : AccessibilityService(), AccessibilityControll
     private fun byText(text: String): AccessibilityNodeInfo? =
         rootInActiveWindow?.findAccessibilityNodeInfosByText(text)?.firstOrNull()
 
-    private fun findInfo(selector: NodeSelector): AccessibilityNodeInfo? = when {
-        selector.resourceId != null -> byId(selector.resourceId)
-        selector.text != null -> byText(selector.text)
-        selector.contentDesc != null ->
-            rootInActiveWindow?.let { findByContentDesc(it, selector.contentDesc) }
-        else -> null
+    /**
+     * Resolve a selector to a node, honouring its exclusion/clickable filters. Text lookups can
+     * return several nodes (e.g. the search box AND the result row both contain the contact name);
+     * the filters let a driver skip the wrong one.
+     */
+    private fun findInfo(selector: NodeSelector): AccessibilityNodeInfo? {
+        val candidates: List<AccessibilityNodeInfo> = when {
+            selector.resourceId != null ->
+                rootInActiveWindow?.findAccessibilityNodeInfosByViewId(selector.resourceId).orEmpty()
+            selector.text != null ->
+                rootInActiveWindow?.findAccessibilityNodeInfosByText(selector.text).orEmpty()
+            selector.contentDesc != null ->
+                rootInActiveWindow?.let { findByContentDesc(it, selector.contentDesc) }?.let { listOf(it) }.orEmpty()
+            else -> emptyList()
+        }
+        return candidates.firstOrNull { selector.accepts(it.className?.toString(), it.isClickable) }
     }
 
     private fun findByContentDesc(root: AccessibilityNodeInfo, desc: String): AccessibilityNodeInfo? {

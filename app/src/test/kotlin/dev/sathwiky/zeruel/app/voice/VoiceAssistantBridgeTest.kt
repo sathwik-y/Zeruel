@@ -14,9 +14,13 @@ class VoiceAssistantBridgeTest {
 
     private class RecordingEngine : AssistantEngine {
         val triggers = mutableListOf<TriggerType>()
-        override suspend fun handle(input: String, trigger: TriggerType, confirmed: Boolean): AssistantReply {
+        override suspend fun handle(input: String, trigger: TriggerType): AssistantReply {
             triggers += trigger
             return AssistantReply("Done: $input", Outcome.COMPLETED)
+        }
+        override suspend fun confirm(plan: dev.sathwiky.zeruel.core.model.Plan, trigger: TriggerType): AssistantReply {
+            triggers += trigger
+            return AssistantReply("Confirmed", Outcome.COMPLETED)
         }
     }
 

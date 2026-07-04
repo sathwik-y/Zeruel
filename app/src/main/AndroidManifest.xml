@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!--
+      allowBackup is off on purpose: the DB is SQLCipher-encrypted with a non-exportable Android
+      Keystore key. Auto Backup / Smart Switch would copy the encrypted DB + passphrase prefs but
+      NOT the Keystore key, so a restore to a new device can't open the DB (crash loop). No cloud,
+      no telemetry — nothing to back up off-device anyway.
+    -->
     <application
         android:name=".ZeruelApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"

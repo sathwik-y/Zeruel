@@ -8,7 +8,11 @@ import dev.sathwiky.zeruel.core.model.ExecutionStep
 import dev.sathwiky.zeruel.core.model.Outcome
 import dev.sathwiky.zeruel.core.model.Tier
 import dev.sathwiky.zeruel.core.model.TriggerType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Test
 
 class LedgerRepositoryTest {
@@ -52,5 +56,20 @@ class LedgerRepositoryTest {
 
     @Test fun `verifyChain is Valid for an empty ledger`() = runTest {
         assertThat(repo(FakeAuditChainDao()).verifyChain()).isEqualTo(ChainVerification.Valid)
+    }
+
+    @Test fun `concurrent appends do not fork the hash chain`() = runTest {
+        val dao = FakeAuditChainDao()
+        val r = repo(dao)
+        // Fire many appends across real threads at once: voice + chat + MCP all append concurrently
+        // in production. Serialized correctly, the chain stays valid and every entry is recorded.
+        val n = 200
+        withContext(Dispatchers.Default) {
+            (1..n).map { i ->
+                launch { r.append(TriggerType.MCP, "client$i", "intent$i", emptyList(), Outcome.COMPLETED, null) }
+            }.joinAll()
+        }
+        assertThat(dao.count()).isEqualTo(n)
+        assertThat(r.verifyChain()).isEqualTo(ChainVerification.Valid)
     }
 }

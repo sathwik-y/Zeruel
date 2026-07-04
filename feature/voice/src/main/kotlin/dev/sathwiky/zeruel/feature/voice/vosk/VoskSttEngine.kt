@@ -38,12 +38,18 @@ class VoskSttEngine(private val models: VoskModelProvider) : SttEngine {
             AudioFormat.ENCODING_PCM_16BIT,
             minBuf,
         )
+        if (record.state != AudioRecord.STATE_INITIALIZED) {
+            runCatching { record.release() }
+            runCatching { recognizer.close() }
+            return@withContext ""
+        }
         val buffer = ShortArray(minBuf)
         try {
             record.startRecording()
             var reads = 0
             while (reads < MAX_READS) {
                 val n = record.read(buffer, 0, buffer.size)
+                if (n < 0) break // read error — don't keep looping on a dead mic
                 if (n > 0 && recognizer.acceptWaveForm(buffer, n)) {
                     val text = extractText(recognizer.result)
                     if (text.isNotBlank()) return@withContext text
@@ -55,7 +61,7 @@ class VoskSttEngine(private val models: VoskModelProvider) : SttEngine {
             runCatching { record.stop() }
             runCatching { record.release() }
             runCatching { recognizer.close() }
-            runCatching { model.close() }
+            // The model is cached/shared by VoskModelProvider — do not close it here.
         }
     }
 

@@ -51,6 +51,19 @@ class MemorySearchEngineTest {
         assertThat(hits.first().externalId).isEqualTo("a")
     }
 
+    @Test fun `without a query embedding, entries with no term overlap are dropped`() = runTest {
+        // Entries carry embeddings but the query can't be embedded (model broken at query time).
+        // The old zero-vector cosine gave every row a 0.5 semantic floor; now they score 0 and drop.
+        val engine = MemorySearchEngine(FakeEmbedder(available = false))
+        val candidates = listOf(
+            entry("a", "order a dosa"),
+            entry("b", "pay the rent"),
+        )
+        val hits = engine.search("dosa", candidates)
+        assertThat(hits).hasSize(1)
+        assertThat(hits.first().externalId).isEqualTo("a")
+    }
+
     @Test fun `respects topK`() = runTest {
         val engine = MemorySearchEngine(embedder)
         val candidates = (1..5).map { entry("e$it", "order dosa number $it") }

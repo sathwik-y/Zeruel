@@ -45,4 +45,56 @@ class WhatsAppDriverTest {
         assertThat((result as ActionResult.Failure).error).contains("fake-screen")
         assertThat(fake.calls).contains("snapshotText")
     }
+
+    @Test fun `does not report success when a tap fails`() = runTest {
+        val fake = FakeAccessibilityController(clickFails = true)
+        val result = WhatsAppDriver().execute(
+            "send_message",
+            mapOf("to" to "Mom", "text" to "hi"),
+            fake,
+        )
+        // A silent false "sent" would be written to the trust ledger — never allowed.
+        assertThat(result).isInstanceOf(ActionResult.Failure::class.java)
+    }
+
+    @Test fun `does not report success when typing fails`() = runTest {
+        val fake = FakeAccessibilityController(setTextFails = true)
+        val result = WhatsAppDriver().execute(
+            "send_message",
+            mapOf("to" to "Mom", "text" to "hi"),
+            fake,
+        )
+        assertThat(result).isInstanceOf(ActionResult.Failure::class.java)
+    }
+
+    @Test fun `fails clearly when whatsapp is not installed`() = runTest {
+        val fake = FakeAccessibilityController(launchFails = true)
+        val result = WhatsAppDriver().execute(
+            "send_message",
+            mapOf("to" to "Mom", "text" to "hi"),
+            fake,
+        )
+        assertThat(result).isInstanceOf(ActionResult.Failure::class.java)
+    }
+
+    @Test fun `selects the contact from the results, not the search field`() = runTest {
+        val fake = FakeAccessibilityController()
+        WhatsAppDriver().execute("send_message", mapOf("to" to "Mom", "text" to "hi"), fake)
+        // The step that opens the conversation must exclude the search input (an EditText),
+        // otherwise it clicks the search box (whose text is now "Mom") and never opens the chat.
+        val contactLookup = fake.calls.first { it.startsWith("findNode") && it.contains("text=Mom") }
+        assertThat(contactLookup).contains("excludeClassName=EditText")
+    }
+
+    @Test fun `recovers when whatsapp resumes inside a chat by backing out to the list`() = runTest {
+        // Search affordance is hidden (resumed mid-conversation) until the driver presses BACK.
+        val fake = FakeAccessibilityController(hideSearchUntilBack = true)
+        val result = WhatsAppDriver().execute(
+            "send_message",
+            mapOf("to" to "Mom", "text" to "hi"),
+            fake,
+        )
+        assertThat(result).isInstanceOf(ActionResult.Success::class.java)
+        assertThat(fake.calls).contains("global:BACK")
+    }
 }

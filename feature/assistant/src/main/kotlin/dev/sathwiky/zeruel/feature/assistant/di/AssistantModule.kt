@@ -30,10 +30,18 @@ object AssistantModule {
         store: MemoryStore,
         searchEngine: MemorySearchEngine,
     ): ZeruelOrchestrator = ZeruelOrchestrator(planner, registry, actionLadder, ledger, trustSource) { query ->
-        searchEngine.search(query, store.all(), topK = 3).map { it.content }
+        // Only inject genuinely relevant memory into the planner prompt. Below the threshold every
+        // command would pull three arbitrary private SMS into the prompt — noise for the small model
+        // and an unnecessary prompt-injection surface.
+        searchEngine.search(query, store.all(), topK = 3)
+            .filter { it.score >= MEMORY_SNIPPET_THRESHOLD }
+            .map { it.content }
     }
 
     @Provides
     @Singleton
     fun assistantEngine(orchestrator: ZeruelOrchestrator): AssistantEngine = orchestrator
+
+    /** Minimum fused relevance score for a memory snippet to be worth putting in the prompt. */
+    private const val MEMORY_SNIPPET_THRESHOLD = 0.5
 }

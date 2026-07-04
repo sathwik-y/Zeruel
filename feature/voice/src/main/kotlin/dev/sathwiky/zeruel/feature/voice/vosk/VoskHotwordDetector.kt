@@ -38,11 +38,18 @@ class VoskHotwordDetector(private val models: VoskModelProvider) : HotwordDetect
             AudioFormat.ENCODING_PCM_16BIT,
             minBuf,
         )
+        // The mic can be uninitialised (permission revoked, taken by a call); starting it would throw.
+        if (record.state != AudioRecord.STATE_INITIALIZED) {
+            runCatching { record.release() }
+            runCatching { recognizer.close() }
+            return@withContext
+        }
         val buffer = ShortArray(minBuf)
         try {
             record.startRecording()
             while (currentCoroutineContext().isActive) {
                 val n = record.read(buffer, 0, buffer.size)
+                if (n < 0) break // read error (mic lost to a call) — stop rather than spin
                 if (n > 0 && recognizer.acceptWaveForm(buffer, n) &&
                     recognizer.result.contains("hey zeruel")
                 ) {
@@ -53,7 +60,7 @@ class VoskHotwordDetector(private val models: VoskModelProvider) : HotwordDetect
             runCatching { record.stop() }
             runCatching { record.release() }
             runCatching { recognizer.close() }
-            runCatching { model.close() }
+            // The model is cached/shared by VoskModelProvider — do not close it here.
         }
     }
 }
