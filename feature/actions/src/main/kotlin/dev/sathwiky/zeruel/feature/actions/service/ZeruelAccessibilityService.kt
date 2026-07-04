@@ -123,11 +123,17 @@ class ZeruelAccessibilityService : AccessibilityService(), AccessibilityControll
 
     private fun collectText(node: AccessibilityNodeInfo?, out: MutableList<String>, depth: Int) {
         if (node == null || depth > MAX_DEPTH || out.size >= MAX_SNAPSHOT_LINES) return
-        val text = node.text?.toString()?.trim()
-        val desc = node.contentDescription?.toString()?.trim()
-        when {
-            !text.isNullOrEmpty() -> out.add(text)
-            !desc.isNullOrEmpty() -> out.add(desc)
+        // Never surface secret fields (passwords, OTP entry) in a snapshot — this text is written to
+        // the ledger and returned over MCP's read_screen to remote clients.
+        if (node.isPassword) {
+            out.add("[password field]")
+        } else {
+            val text = node.text?.toString()?.trim()
+            val desc = node.contentDescription?.toString()?.trim()
+            when {
+                !text.isNullOrEmpty() -> out.add(text)
+                !desc.isNullOrEmpty() -> out.add(desc)
+            }
         }
         for (i in 0 until node.childCount) collectText(node.getChild(i), out, depth + 1)
     }
