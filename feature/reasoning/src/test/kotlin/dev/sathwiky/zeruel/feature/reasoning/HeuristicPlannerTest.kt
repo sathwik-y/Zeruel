@@ -59,4 +59,39 @@ class HeuristicPlannerTest {
         val plan = HeuristicPlanner.plan("message Mom that running late on whatsapp", catalog)!!
         assertThat(plan.steps.single().params["text"]).isEqualTo("running late")
     }
+
+    @Test fun `uses the words after the recipient as the body when no marker is present`() {
+        val plan = HeuristicPlanner.plan("whatsapp Bhargav good morning", catalog)!!
+        assertThat(plan.steps.single().params["to"]).isEqualTo("Bhargav")
+        assertThat(plan.steps.single().params["text"]).isEqualTo("good morning")
+    }
+
+    @Test fun `keeps the real content instead of defaulting to a canned greeting`() {
+        val plan = HeuristicPlanner.plan("whatsapp tell mom hello I reached safely", catalog)!!
+        assertThat(plan.steps.single().params["text"]).isEqualTo("hello I reached safely")
+    }
+
+    @Test fun `body after the recipient skips the app phrase`() {
+        val plan = HeuristicPlanner.plan("message Bhargav on whatsapp I will be there in 10 minutes", catalog)!!
+        assertThat(plan.steps.single().params["to"]).isEqualTo("Bhargav")
+        assertThat(plan.steps.single().params["text"]).isEqualTo("I will be there in 10 minutes")
+    }
+
+    @Test fun `does not truncate a body that legitimately ends with to-someone`() {
+        val plan = HeuristicPlanner.plan("tell bhargav on whatsapp that I gave the book to sam", catalog)!!
+        assertThat(plan.steps.single().params["text"]).isEqualTo("I gave the book to sam")
+    }
+
+    @Test fun `does not mistake apostrophes for quotes`() {
+        val plan = HeuristicPlanner.plan("whatsapp Bhargav it's John's phone", catalog)!!
+        assertThat(plan.steps.single().params["text"]).isEqualTo("it's John's phone")
+    }
+
+    @Test fun `returns null rather than an unfillable plan when only the app is named`() {
+        assertThat(HeuristicPlanner.plan("whatsapp", catalog)).isNull()
+    }
+
+    @Test fun `returns null when the recipient cannot be found`() {
+        assertThat(HeuristicPlanner.plan("send something on whatsapp", catalog)).isNull()
+    }
 }

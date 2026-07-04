@@ -8,6 +8,7 @@ import dev.sathwiky.zeruel.feature.reasoning.plan.HeuristicPlanner
 import dev.sathwiky.zeruel.feature.reasoning.plan.PlanParseResult
 import dev.sathwiky.zeruel.feature.reasoning.plan.PlanParser
 import dev.sathwiky.zeruel.feature.reasoning.prompt.PromptBuilder
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 sealed interface PlanOutcome {
@@ -23,22 +24,38 @@ class Planner @Inject constructor(private val engine: LlmEngine) {
         catalog: List<SkillInfo>,
         memorySnippets: List<String>,
     ): PlanOutcome {
-        if (engine.isAvailable()) {
-            val prompt = PromptBuilder.build(userRequest, catalog, memorySnippets)
-            when (val result = engine.generate(prompt)) {
-                is LlmResult.Text ->
-                    when (val parsed = PlanParser.parse(result.text, catalog)) {
-                        is PlanParseResult.Parsed -> return PlanOutcome.Planned(parsed.plan, engine.name)
-                        is PlanParseResult.Invalid -> Unit // fall through to heuristic
-                    }
-                is LlmResult.Unavailable -> Unit
-            }
-        }
+        // The on-device model gets a hard time budget: a slow or hung load/generation must degrade
+        // to the deterministic heuristic, never hang the assistant.
+        val llmPlan = withTimeoutOrNull(LLM_BUDGET_MS) { llmPlan(userRequest, catalog, memorySnippets) }
+        if (llmPlan != null) return llmPlan
         HeuristicPlanner.plan(userRequest, catalog)?.let {
             return PlanOutcome.Planned(it, "heuristic")
         }
         return PlanOutcome.NeedsClarification(
-            "I'm not sure which app to use for that. Could you say which app and what to do?",
+            "I couldn't work out the details. Tell me the app, the person, and the message — " +
+                "for example: \"whatsapp Bhargav that I'm on my way\".",
         )
+    }
+
+    private suspend fun llmPlan(
+        userRequest: String,
+        catalog: List<SkillInfo>,
+        memorySnippets: List<String>,
+    ): PlanOutcome.Planned? {
+        if (!engine.isAvailable()) return null
+        val prompt = PromptBuilder.build(userRequest, catalog, memorySnippets)
+        return when (val result = engine.generate(prompt)) {
+            is LlmResult.Text ->
+                when (val parsed = PlanParser.parse(result.text, catalog)) {
+                    is PlanParseResult.Parsed -> PlanOutcome.Planned(parsed.plan, engine.name)
+                    is PlanParseResult.Invalid -> null
+                }
+            is LlmResult.Unavailable -> null
+        }
+    }
+
+    private companion object {
+        /** First call may include the one-off model load, so this is generous but finite. */
+        const val LLM_BUDGET_MS = 20_000L
     }
 }
