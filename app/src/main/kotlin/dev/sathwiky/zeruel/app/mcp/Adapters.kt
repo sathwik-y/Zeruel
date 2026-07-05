@@ -10,6 +10,7 @@ import dev.sathwiky.zeruel.core.model.TriggerType
 import dev.sathwiky.zeruel.core.model.trust.SkillTrustSource
 import dev.sathwiky.zeruel.core.model.trust.TrustDecision
 import dev.sathwiky.zeruel.core.model.trust.TrustGate
+import dev.sathwiky.zeruel.feature.actions.driver.DriverRegistry
 import dev.sathwiky.zeruel.feature.actions.ladder.ActionLadder
 import dev.sathwiky.zeruel.feature.actions.service.ZeruelAccessibilityService
 import dev.sathwiky.zeruel.feature.memory.search.MemorySearchEngine
@@ -38,10 +39,12 @@ class MemoryQueryAdapter @Inject constructor(
             .map { MemoryHit(it.source.name, it.subject, it.content, it.score) }
 }
 
-class SkillCatalogAdapter @Inject constructor() : SkillCatalogPort {
-    // V1: the built-in WhatsApp skill. Extend as DriverRegistry → SkillInfo derivation lands.
+class SkillCatalogAdapter @Inject constructor(
+    private val registry: DriverRegistry,
+) : SkillCatalogPort {
+    // Derived from the live driver registry so MCP list_skills never diverges from what can execute.
     override suspend fun skills(): List<SkillSummary> =
-        listOf(SkillSummary("whatsapp", "WhatsApp", listOf("send_message")))
+        registry.all().map { d -> SkillSummary(d.skill, d.displayName, d.supportedActions.map { it.name }) }
 }
 
 class ActivityAdapter @Inject constructor(

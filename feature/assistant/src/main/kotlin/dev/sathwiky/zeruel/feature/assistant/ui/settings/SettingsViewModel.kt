@@ -10,6 +10,7 @@ import dev.sathwiky.zeruel.core.data.repo.SkillRepository
 import dev.sathwiky.zeruel.core.model.LearnerSuggestion
 import dev.sathwiky.zeruel.core.model.MemorySource
 import dev.sathwiky.zeruel.core.model.SkillRecord
+import dev.sathwiky.zeruel.core.model.SuggestionType
 import dev.sathwiky.zeruel.core.model.TrustLevel
 import dev.sathwiky.zeruel.feature.assistant.ModelProvisioning
 import dev.sathwiky.zeruel.feature.assistant.ServiceController
@@ -145,7 +146,35 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun acceptSuggestion(id: String) = viewModelScope.launch { learner.updateStatus(id, "accepted") }
+    /**
+     * Accepting a suggestion now *applies* it, not just marks it: a TRUST_PROMOTION raises the
+     * skill's trust one rung. (Selector/intent suggestions are advisory for now.)
+     */
+    fun acceptSuggestion(id: String) = viewModelScope.launch {
+        val suggestion = suggestions.value.firstOrNull { it.id == id }
+        if (suggestion?.suggestionType == SuggestionType.TRUST_PROMOTION) {
+            applyTrustPromotion(suggestion)
+        }
+        learner.updateStatus(id, "accepted")
+    }
+
+    private suspend fun applyTrustPromotion(suggestion: LearnerSuggestion) {
+        val skill = SKILL_ACTION.find(suggestion.proposedChangeJson)?.groupValues?.get(1)
+            ?.substringBefore('.')?.lowercase() ?: return
+        val record = skillList.value.firstOrNull {
+            it.displayName.lowercase() == skill || it.packageName.lowercase().contains(skill)
+        } ?: return
+        val levels = TrustLevel.entries
+        val next = levels[minOf(record.trustLevel.ordinal + 1, levels.lastIndex)]
+        if (next != record.trustLevel) {
+            skills.setTrustForPackage(record.packageName, next)
+            _status.value = "${record.displayName} trust raised to ${next.name}."
+        }
+    }
 
     fun dismissSuggestion(id: String) = viewModelScope.launch { learner.updateStatus(id, "rejected") }
+
+    private companion object {
+        val SKILL_ACTION = Regex("\"skillAction\"\\s*:\\s*\"([^\"]+)\"")
+    }
 }
