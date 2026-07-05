@@ -16,6 +16,9 @@ keystore.properties
 secrets.properties
 *.p12
 google-services.json
+# Exception: the stable app-identity signing key is deliberately checked in so sideload updates
+# install across releases (it is not a rotatable secret). See app/build.gradle.kts.
+!keystore/zeruel.jks
 
 # ---- IDE: Android Studio / IntelliJ ----
 .idea/

@@ -22,12 +22,27 @@ android {
             abiFilters += "arm64-v8a"
         }
     }
+    // A STABLE, checked-in signing key so every build (local + any CI runner) signs identically —
+    // otherwise each build uses a fresh per-machine debug key and a sideload UPDATE fails with
+    // INSTALL_FAILED_UPDATE_INCOMPATIBLE (forcing an uninstall that wipes the ledger + memory DB).
+    // This is an app-identity key for a sideloaded app, NOT a rotatable secret; swap it for a
+    // CI-secret release key before any wider distribution.
+    signingConfigs {
+        create("stable") {
+            storeFile = rootProject.file("keystore/zeruel.jks")
+            storePassword = "zeruelsign"
+            keyAlias = "zeruel"
+            keyPassword = "zeruelsign"
+        }
+    }
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            signingConfig = signingConfigs.getByName("stable")
         }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("stable")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
