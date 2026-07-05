@@ -21,13 +21,17 @@ class ZeruelApplication : Application() {
         super.onCreate()
         // Collect spoken transcripts for the whole app lifetime; the pipeline only emits while the
         // voice foreground service is running, so this is idle (suspended) until then.
-        appScope.launch { voiceBridge.run() }
-        // Register the built-in skills so they appear in Settings with a trust level.
-        appScope.launch { skillSeeder.seed() }
+        appScope.launch { runCatching { voiceBridge.run() } }
+        // Register the built-in skills so they appear in Settings with a trust level. Guarded: this
+        // is the first DB touch (loads SQLCipher + opens Room), and a failure here on an app-lifetime
+        // SupervisorJob would otherwise crash the process.
+        appScope.launch { runCatching { skillSeeder.seed() } }
         // Unpack the bundled voice + memory models on first launch (no manual import), then index.
         appScope.launch {
-            modelInstaller.installModels()
-            modelInstaller.maybeIndexMemory()
+            runCatching {
+                modelInstaller.installModels()
+                modelInstaller.maybeIndexMemory()
+            }
         }
     }
 }

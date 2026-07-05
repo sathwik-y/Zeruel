@@ -59,7 +59,7 @@ Anything else that needs to cross modules uses the **ports/adapters** pattern: a
 
 ```
 input (text / voice / MCP)
-  → ZeruelOrchestrator.handle(input, trigger, confirmed)
+  → ZeruelOrchestrator.handle(input, trigger)            (confirmation uses .confirm(plan, trigger))
       → build skill catalog from DriverRegistry.all()  (SkillInfo list)
       → memory snippets (MemorySearchEngine, injected lambda)
       → Planner.plan(input, catalog, snippets)
