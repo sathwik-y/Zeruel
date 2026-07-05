@@ -11,8 +11,8 @@ import org.junit.Test
 import java.time.Duration
 
 class MemoryIndexerTest {
-    private fun rec(id: String, content: String) =
-        RawRecord(MemorySource.SMS, id, "s", content, timestampMillis = 0L)
+    private fun rec(id: String, content: String, ts: Long = 0L) =
+        RawRecord(MemorySource.SMS, id, "s", content, timestampMillis = ts)
 
     @Test fun `indexes records with embeddings and expiry`() = runTest {
         val dao = FakeMemoryDao()
@@ -53,5 +53,54 @@ class MemoryIndexerTest {
         indexer.indexAll()
         indexer.indexAll()
         assertThat(dao.count()).isEqualTo(1)
+    }
+
+    @Test fun `persists the source timestamp`() = runTest {
+        val dao = FakeMemoryDao()
+        val indexer = MemoryIndexer(
+            readers = listOf(FakeSourceReader(MemorySource.SMS, listOf(rec("1", "hi", ts = 12_345L)))),
+            embedder = FakeEmbedder(),
+            store = MemoryStore(dao),
+            policy = RetentionPolicy.DEFAULT,
+            clock = FixedZeruelClock(9L),
+        )
+        indexer.indexAll()
+        assertThat(dao.rows.values.first().sourceTimestamp).isEqualTo(12_345L)
+    }
+
+    @Test fun `incremental index only reads records newer than the watermark`() = runTest {
+        val dao = FakeMemoryDao()
+        val store = MemoryStore(dao)
+        // First pass indexes two older messages.
+        MemoryIndexer(
+            listOf(FakeSourceReader(MemorySource.SMS, listOf(rec("1", "a", ts = 100L), rec("2", "b", ts = 200L)))),
+            FakeEmbedder(), store, RetentionPolicy.DEFAULT, FixedZeruelClock(0L),
+        ).indexAll()
+        // Second pass sees the same two plus a newer one; only the newer one is (re-)stored.
+        val second = MemoryIndexer(
+            listOf(
+                FakeSourceReader(
+                    MemorySource.SMS,
+                    listOf(rec("1", "a", ts = 100L), rec("2", "b", ts = 200L), rec("3", "c", ts = 300L)),
+                ),
+            ),
+            FakeEmbedder(), store, RetentionPolicy.DEFAULT, FixedZeruelClock(0L),
+        )
+        assertThat(second.indexAll()).isEqualTo(1)
+        assertThat(dao.count()).isEqualTo(3)
+    }
+
+    @Test fun `retention expiry is based on the message date, not index time`() = runTest {
+        val dao = FakeMemoryDao()
+        val indexer = MemoryIndexer(
+            readers = listOf(FakeSourceReader(MemorySource.SMS, listOf(rec("1", "old", ts = 1_000L)))),
+            embedder = FakeEmbedder(),
+            store = MemoryStore(dao),
+            policy = RetentionPolicy(mapOf(MemorySource.SMS to Duration.ofDays(1)), null),
+            clock = FixedZeruelClock(9_999_999L),
+        )
+        indexer.indexAll()
+        assertThat(dao.rows.values.first().retentionExpiresAt)
+            .isEqualTo(1_000L + Duration.ofDays(1).toMillis())
     }
 }

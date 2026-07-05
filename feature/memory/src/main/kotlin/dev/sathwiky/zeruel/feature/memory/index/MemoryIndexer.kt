@@ -17,26 +17,28 @@ class MemoryIndexer(
 ) {
     suspend fun indexAll(): Int = readers.sumOf { index(it) }
 
+    /**
+     * Incremental: read only records newer than the watermark (the newest source timestamp already
+     * stored), so re-running each launch cheaply picks up new items instead of re-embedding the
+     * whole corpus. An interrupted first index resumes from where it stopped, since the watermark
+     * is the max of what actually landed. Retention keys off the item's own timestamp.
+     */
     suspend fun index(reader: MemorySourceReader): Int {
         val now = clock.nowEpochMillis()
+        val since = store.maxTimestamp(reader.source)
         var stored = 0
-        // Full index: read every record (no watermark tracked yet), so epoch-0 items are not skipped.
-        for (record in reader.read(FULL_REINDEX)) {
+        for (record in reader.read(since)) {
             val embedding = embedder.embed("${record.subject} ${record.content}")
                 ?.let { Quantizer.quantize(it) }
+            val expiryBasis = if (record.timestampMillis > 0) record.timestampMillis else now
             store.upsert(
                 record = record,
                 embedding = embedding,
                 indexedAt = now,
-                expiresAt = policy.expiryFor(record.source, now),
+                expiresAt = policy.expiryFor(record.source, expiryBasis),
             )
             stored++
         }
         return stored
-    }
-
-    private companion object {
-        /** Sentinel "since" that includes every record (the reader filter is strictly-greater-than). */
-        const val FULL_REINDEX = Long.MIN_VALUE
     }
 }

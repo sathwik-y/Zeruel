@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 fun MemoryScreen(viewModel: MemoryViewModel = hiltViewModel()) {
@@ -56,8 +58,15 @@ fun MemoryScreen(viewModel: MemoryViewModel = hiltViewModel()) {
             items(state.results) { hit ->
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
+                        val header = "[${hit.source}] ${hit.subject}".trim() +
+                            if (hit.timestampMillis > 0) {
+                                " · " + DateFormat.getDateInstance(DateFormat.MEDIUM)
+                                    .format(Date(hit.timestampMillis))
+                            } else {
+                                ""
+                            }
                         Text(
-                            "[${hit.source}] ${hit.subject}".trim(),
+                            header,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )

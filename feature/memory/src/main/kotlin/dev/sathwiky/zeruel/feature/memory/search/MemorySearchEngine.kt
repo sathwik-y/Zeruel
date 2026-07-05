@@ -34,6 +34,7 @@ class MemorySearchEngine(
                 subject = e.subject,
                 content = e.content,
                 score = score,
+                timestampMillis = e.sourceTimestamp,
             )
         }
         return scored

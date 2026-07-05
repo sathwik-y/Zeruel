@@ -20,9 +20,14 @@ class MemoryStore(private val dao: MemoryDao) {
                 embedding = embedding,
                 indexedAt = indexedAt,
                 retentionExpiresAt = expiresAt,
+                sourceTimestamp = record.timestampMillis,
             ),
         )
     }
+
+    /** Watermark for incremental indexing: the newest source timestamp already stored (MIN if none). */
+    suspend fun maxTimestamp(source: MemorySource): Long =
+        dao.maxSourceTimestamp(source.name) ?: Long.MIN_VALUE
 
     suspend fun all(): List<MemoryEntryEntity> = dao.all()
     suspend fun bySource(source: MemorySource): List<MemoryEntryEntity> = dao.bySource(source.name)

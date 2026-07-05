@@ -19,8 +19,10 @@ class SmsReader(private val context: Context) : MemorySourceReader {
         val projection = arrayOf("_id", "address", "body", "date", "type")
         val out = ArrayList<RawRecord>()
         val cursor: Cursor = runCatching {
+            // Oldest-first so incremental indexing's watermark (max stored date) advances contiguously
+            // and an interrupted first index resumes from where it stopped.
             context.contentResolver.query(
-                uri, projection, "date > ?", arrayOf(sinceMillis.toString()), "date DESC",
+                uri, projection, "date > ?", arrayOf(sinceMillis.toString()), "date ASC",
             )
         }.getOrNull() ?: return@withContext emptyList()
         cursor.use { c ->

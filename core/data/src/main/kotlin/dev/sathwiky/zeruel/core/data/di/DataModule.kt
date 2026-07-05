@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.sathwiky.zeruel.core.common.ZeruelClock
 import dev.sathwiky.zeruel.core.common.SystemZeruelClock
+import dev.sathwiky.zeruel.core.data.ZERUEL_MIGRATIONS
 import dev.sathwiky.zeruel.core.data.ZeruelDatabase
 import dev.sathwiky.zeruel.core.data.dao.AuditChainDao
 import dev.sathwiky.zeruel.core.data.dao.ExecutionDao
@@ -45,6 +46,8 @@ object DataModule {
         val factory = SupportOpenHelperFactory(keyProvider.passphrase())
         return Room.databaseBuilder(context, ZeruelDatabase::class.java, ZeruelDatabase.NAME)
             .openHelperFactory(factory)
+            .addMigrations(*ZERUEL_MIGRATIONS)
+            // Backstop only: real migrations above preserve data across the schema versions we ship.
             .fallbackToDestructiveMigration()
             .build()
     }

@@ -30,7 +30,9 @@ class FakeMemoryDao : MemoryDao {
 
     override suspend fun upsert(entity: MemoryEntryEntity) { rows[entity.id] = entity }
     override suspend fun bySource(source: String): List<MemoryEntryEntity> =
-        rows.values.filter { it.source == source }.sortedByDescending { it.indexedAt }
+        rows.values.filter { it.source == source }.sortedByDescending { it.sourceTimestamp }
+    override suspend fun maxSourceTimestamp(source: String): Long? =
+        rows.values.filter { it.source == source }.maxOfOrNull { it.sourceTimestamp }
     override suspend fun deleteSource(source: String) {
         rows.values.toList().filter { it.source == source }.forEach { rows.remove(it.id) }
     }

@@ -72,8 +72,12 @@ interface MemoryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: MemoryEntryEntity)
 
-    @Query("SELECT * FROM memory_entries WHERE source = :source ORDER BY indexedAt DESC")
+    @Query("SELECT * FROM memory_entries WHERE source = :source ORDER BY sourceTimestamp DESC")
     suspend fun bySource(source: String): List<MemoryEntryEntity>
+
+    /** Highest source timestamp already indexed for a source — the watermark for incremental indexing. */
+    @Query("SELECT MAX(sourceTimestamp) FROM memory_entries WHERE source = :source")
+    suspend fun maxSourceTimestamp(source: String): Long?
 
     @Query("DELETE FROM memory_entries WHERE source = :source")
     suspend fun deleteSource(source: String)

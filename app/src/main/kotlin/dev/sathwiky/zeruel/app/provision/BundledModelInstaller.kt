@@ -32,7 +32,6 @@ class BundledModelInstaller @Inject constructor(
     private val indexer: MemoryIndexer,
 ) {
     private val indexMutex = Mutex()
-    private val prefs by lazy { context.getSharedPreferences("zeruel_provision", Context.MODE_PRIVATE) }
 
     suspend fun installModels() = withContext(Dispatchers.IO) {
         if (!vosk.isInstalled()) extract("models/vosk-model.zip", vosk.modelDir)
@@ -57,18 +56,14 @@ class BundledModelInstaller @Inject constructor(
     }
 
     /**
-     * Index SMS once, automatically, when READ_SMS is granted. Guarded by a persisted completion
-     * flag (not "is the table non-empty?") so an index interrupted part-way — process death, the
-     * activity being recreated — retries on the next launch instead of being stranded half-done.
+     * Index SMS when READ_SMS is granted. Indexing is incremental (keyed off a per-source watermark),
+     * so running it on every launch is cheap: the first launch does the full index and later launches
+     * only pick up messages newer than what's already stored. Serialized so the app-start and
+     * permission-grant triggers can't run two indexes at once.
      */
     suspend fun maybeIndexMemory() = withContext(Dispatchers.IO) {
         if (!smsGranted()) return@withContext
-        if (prefs.getBoolean(KEY_SMS_INDEXED, false)) return@withContext
-        indexMutex.withLock {
-            if (prefs.getBoolean(KEY_SMS_INDEXED, false)) return@withLock
-            runCatching { indexer.indexAll() }
-                .onSuccess { prefs.edit().putBoolean(KEY_SMS_INDEXED, true).apply() }
-        }
+        indexMutex.withLock { runCatching { indexer.indexAll() } }
     }
 
     private fun extract(asset: String, dir: File) {
@@ -84,6 +79,5 @@ class BundledModelInstaller @Inject constructor(
 
     private companion object {
         const val LLM_MIN_BYTES = 100_000_000L
-        const val KEY_SMS_INDEXED = "sms_indexed_v1"
     }
 }

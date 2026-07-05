@@ -20,4 +20,6 @@ data class SearchHit(
     val subject: String,
     val content: String,
     val score: Double,
+    /** The item's own timestamp (SMS date), so results can answer "when did X text me". 0 if unknown. */
+    val timestampMillis: Long = 0L,
 )

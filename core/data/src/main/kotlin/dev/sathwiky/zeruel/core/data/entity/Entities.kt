@@ -62,6 +62,8 @@ data class MemoryEntryEntity(
     val embedding: ByteArray?,
     val indexedAt: Long,
     val retentionExpiresAt: Long?,
+    /** The source item's own timestamp (e.g. when the SMS was sent/received), not the index time. */
+    val sourceTimestamp: Long = 0L,
 ) {
     override fun equals(other: Any?): Boolean =
         this === other || (other is MemoryEntryEntity && other.id == id)

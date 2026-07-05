@@ -29,7 +29,7 @@ import dev.sathwiky.zeruel.core.data.entity.SkillEntity
         McpClientEntity::class,
         LearnerSuggestionEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class ZeruelDatabase : RoomDatabase() {
